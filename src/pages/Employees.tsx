@@ -1,5 +1,6 @@
 // src/pages/Employees.tsx
 import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmployeeTable } from "@/components/employees/EmployeeTable";
@@ -39,14 +40,20 @@ export default function Employees() {
   const { user } = useAuth();
   const isAdmin = user?.role === "Admin";
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab") || "employees";
+
   const [viewMode, setViewMode]                   = useState<ViewMode>("list");
-  const [activeTab, setActiveTab]                 = useState("employees");
   const [selectedEmployee, setSelectedEmployee]   = useState<Employee | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen]   = useState(false);
   const [employeeToDelete, setEmployeeToDelete]   = useState<Employee | null>(null);
   const [purgeDialogOpen, setPurgeDialogOpen]     = useState(false);
   const [employeeToPurge, setEmployeeToPurge]     = useState<Employee | null>(null);
   const [showArchived, setShowArchived]           = useState(false);
+
+  const handleTabChange = (tab: string) => {
+    setSearchParams({ tab });
+  };
 
   // Load data on mount and when toggling archived view
   useEffect(() => {
@@ -133,14 +140,14 @@ export default function Employees() {
             <Download className="mr-2 h-4 w-4" />
             Export
           </Button>
-          <Button onClick={() => { setActiveTab("employees"); setViewMode("add"); }}>
+          <Button onClick={() => { handleTabChange("employees"); setViewMode("add"); }}>
             <UserPlus className="mr-2 h-4 w-4" /> New Employee
           </Button>
         </div>
       </div>
 
       {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <Tabs value={tabParam} onValueChange={handleTabChange}>
         <TabsList className={`grid w-full ${isAdmin ? "grid-cols-2" : "grid-cols-1"}`}>
           <TabsTrigger value="employees">Employees</TabsTrigger>
           {isAdmin && <TabsTrigger value="new-hires">New Hires</TabsTrigger>}

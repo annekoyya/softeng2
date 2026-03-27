@@ -1,7 +1,5 @@
-// src/pages/Performance.tsx
 import { useState, useEffect } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -121,17 +119,8 @@ export default function Performance() {
         </h1>
       </div>
 
-      {/* Tabs */}
-      <Tabs defaultValue="evaluations" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="evaluations">Evaluations</TabsTrigger>
-          {canManage && (
-            <TabsTrigger value="interviews">Interview Schedule</TabsTrigger>
-          )}
-        </TabsList>
-
-        {/* Evaluations Tab */}
-        <TabsContent value="evaluations" className="space-y-6">
+      {/* Evaluations Section */}
+      <div className="space-y-6">
           {canManage && (
             <Button onClick={() => setView("create")} className="gap-2">
               <Plus className="h-4 w-4" />
@@ -270,17 +259,7 @@ export default function Performance() {
               )}
             </div>
           )}
-        </TabsContent>
-
-        {/* Interviews Tab (Admin/Manager only) */}
-        {canManage && (
-          <TabsContent value="interviews" className="space-y-6">
-            <div className="rounded-lg border border-dashed border-border bg-muted/30 p-12 text-center">
-              <p className="text-muted-foreground">Interview scheduling feature (Recruitment integration)</p>
-            </div>
-          </TabsContent>
-        )}
-      </Tabs>
+      </div>
     </DashboardLayout>
   );
 }

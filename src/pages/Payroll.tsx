@@ -1,9 +1,11 @@
 // src/pages/Payroll.tsx
 import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { PayrollTable } from "@/components/payroll/PayrollTable";
 import { PayrollDrawer } from "@/components/payroll/PayrollDrawer";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
   DialogDescription, DialogFooter,
@@ -16,9 +18,20 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DollarSign, CheckCircle, Clock, AlertCircle, Plus } from "lucide-react";
+import { DollarSign, CheckCircle, Clock, AlertCircle, Plus, Eye, Edit, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 // Fix: import type only to avoid conflict with the page component name
 import type { Payroll as PayrollType } from "@/types/payroll";
 import { usePayroll } from "@/hooks/usePayroll";
@@ -44,18 +57,21 @@ export default function Payroll() {
 
   const { employees, fetchEmployees } = useEmployees();
 
-  const [drawerOpen, setDrawerOpen]                         = useState(false);
-  const [createDialogOpen, setCreateDialogOpen]             = useState(false);
-  const [approveDialogOpen, setApproveDialogOpen]           = useState(false);
-  const [rejectDialogOpen, setRejectDialogOpen]             = useState(false);
-  const [rejectionReason, setRejectionReason]               = useState("");
-  const [operationLoading, setOperationLoading]             = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab") || "payslips";
+
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [approveDialogOpen, setApproveDialogOpen] = useState(false);
+  const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState("");
+  const [operationLoading, setOperationLoading] = useState(false);
   const [selectedEmployeeForPayroll, setSelectedEmployeeForPayroll] = useState("");
-  const [payPeriodStart, setPayPeriodStart]                 = useState("");
-  const [payPeriodEnd, setPayPeriodEnd]                     = useState("");
-  const [isCreatingPayroll, setIsCreatingPayroll]           = useState(false);
-  const [selectedYear, setSelectedYear]                     = useState(new Date().getFullYear());
-  const [selectedMonth, setSelectedMonth]                   = useState(new Date().getMonth() + 1);
+  const [payPeriodStart, setPayPeriodStart] = useState("");
+  const [payPeriodEnd, setPayPeriodEnd] = useState("");
+  const [isCreatingPayroll, setIsCreatingPayroll] = useState(false);
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
 
   // ─── Load real data ────────────────────────────────────────────────────────
   useEffect(() => {
@@ -172,10 +188,6 @@ export default function Payroll() {
           <h1 className="font-display text-3xl font-semibold text-foreground">Payroll Management</h1>
           <p className="mt-1 text-muted-foreground">Process and manage employee payroll with complete visibility</p>
         </div>
-        <Button onClick={() => setCreateDialogOpen(true)} className="gap-2" size="lg">
-          <Plus className="h-4 w-4" />
-          Calculate Payroll
-        </Button>
       </div>
 
       {/* Summary Cards — real data from API */}
@@ -224,35 +236,193 @@ export default function Payroll() {
         </div>
       )}
 
-      {/* Filters */}
-      <div className="mb-6 flex gap-3">
-        <Select value={selectedMonth.toString()} onValueChange={(v) => setSelectedMonth(parseInt(v))}>
-          <SelectTrigger className="w-40"><SelectValue placeholder="Month" /></SelectTrigger>
-          <SelectContent>
-            {months.map((m) => <SelectItem key={m.value} value={m.value.toString()}>{m.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={selectedYear.toString()} onValueChange={(v) => setSelectedYear(parseInt(v))}>
-          <SelectTrigger className="w-32"><SelectValue placeholder="Year" /></SelectTrigger>
-          <SelectContent>
-            {years.map((y) => <SelectItem key={y} value={y.toString()}>{y}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </div>
+      {/* Tabs */}
+      <Tabs value={tabParam} onValueChange={(tab) => setSearchParams({ tab })} className="w-full">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="payslips">Generate Payslip</TabsTrigger>
+          <TabsTrigger value="bonuses">Process Bonuses</TabsTrigger>
+          <TabsTrigger value="deductions">Update Deductions</TabsTrigger>
+        </TabsList>
 
-      {/* Payroll Table — real data */}
-      <div className="rounded-lg border border-border bg-card">
-        <PayrollTable
-          payrolls={payrolls}
-          isLoading={isLoading}
-          onView={handleViewPayroll}
-          onApprove={(p) => { fetchPayroll(Number(p.id)); setApproveDialogOpen(true); }}
-          onReject={(p) => { fetchPayroll(Number(p.id)); setRejectDialogOpen(true); }}
-          onProcess={(p) => handleProcessPayroll(p)}
-          onMarkPaid={(p) => handleMarkAsPaid(p)}
-          onGeneratePayslip={handleGeneratePayslip}
-        />
-      </div>
+        {/* Tab 1: Generate Payslip */}
+        <TabsContent value="payslips" className="space-y-4">
+          <div className="flex gap-3 items-end">
+            <div>
+              <Label>Month</Label>
+              <Select value={selectedMonth.toString()} onValueChange={(v) => setSelectedMonth(parseInt(v))}>
+                <SelectTrigger className="w-40"><SelectValue placeholder="Month" /></SelectTrigger>
+                <SelectContent>
+                  {months.map((m) => <SelectItem key={m.value} value={m.value.toString()}>{m.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Year</Label>
+              <Select value={selectedYear.toString()} onValueChange={(v) => setSelectedYear(parseInt(v))}>
+                <SelectTrigger className="w-32"><SelectValue placeholder="Year" /></SelectTrigger>
+                <SelectContent>
+                  {years.map((y) => <SelectItem key={y} value={y.toString()}>{y}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <Button onClick={() => setCreateDialogOpen(true)} className="gap-2" size="sm">
+              <Plus className="h-4 w-4" />
+              Generate Payslip
+            </Button>
+          </div>
+
+          <Card>
+            <CardContent className="pt-6">
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Employee</TableHead>
+                      <TableHead>Period</TableHead>
+                      <TableHead>Base Salary</TableHead>
+                      <TableHead>Gross Pay</TableHead>
+                      <TableHead>Deductions</TableHead>
+                      <TableHead>Net Pay</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {payrolls.length > 0 ? (
+                      payrolls.map((p: any) => (
+                        <TableRow key={p.id}>
+                          <TableCell className="font-medium">{p.employee?.first_name} {p.employee?.last_name}</TableCell>
+                          <TableCell>{p.period_start ? new Date(p.period_start).toLocaleDateString() : "—"}</TableCell>
+                          <TableCell>{formatCurrency(p.base_salary || 0)}</TableCell>
+                          <TableCell>{formatCurrency(p.gross_salary || 0)}</TableCell>
+                          <TableCell>{formatCurrency(p.total_deductions || 0)}</TableCell>
+                          <TableCell className="font-semibold">{formatCurrency(p.net_salary || 0)}</TableCell>
+                          <TableCell>
+                            <Badge className={`${
+                              p.status === 'paid'
+                                ? 'bg-green-100 text-green-800'
+                                : p.status === 'processed'
+                                ? 'bg-blue-100 text-blue-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}>
+                              {p.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Button variant="ghost" size="sm" onClick={() => handleViewPayroll(p)}>
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                          No payroll records found
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Tab 2: Process Bonuses */}
+        <TabsContent value="bonuses" className="space-y-4">
+          <div className="flex gap-2">
+            <Button className="gap-2" size="sm">
+              <Plus className="h-4 w-4" />
+              Add Bonus
+            </Button>
+          </div>
+
+          <Card>
+            <CardContent className="pt-6">
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Employee</TableHead>
+                      <TableHead>Department</TableHead>
+                      <TableHead>Position</TableHead>
+                      <TableHead>Bonus Type</TableHead>
+                      <TableHead>Amount</TableHead>
+                      <TableHead>Date Added</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    <TableRow>
+                      <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                        No bonus data available
+                      </TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Tab 3: Update Deductions */}
+        <TabsContent value="deductions" className="space-y-4">
+          <div className="flex gap-2">
+            <Button className="gap-2" size="sm">
+              <Plus className="h-4 w-4" />
+              Add Deduction
+            </Button>
+          </div>
+
+          <Card>
+            <CardContent className="pt-6">
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Deduction Type</TableHead>
+                      <TableHead>Base Amount</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Mandatory</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {/* Sample deductions */}
+                    {[
+                      { id: 1, name: "SSS", base: 1350, type: "Fixed", mandatory: true },
+                      { id: 2, name: "PhilHealth", base: 450, type: "Fixed", mandatory: true },
+                      { id: 3, name: "Pag-IBIG", base: 100, type: "Fixed", mandatory: true },
+                      { id: 4, name: "Income Tax", base: 0, type: "Percentage", mandatory: true },
+                    ].map((ded) => (
+                      <TableRow key={ded.id}>
+                        <TableCell className="font-medium">{ded.name}</TableCell>
+                        <TableCell>{ded.type === "Fixed" ? formatCurrency(ded.base) : `${ded.base}%`}</TableCell>
+                        <TableCell>
+                          <Badge className="bg-gray-100 text-gray-800">{ded.type}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          {ded.mandatory ? (
+                            <Badge className="bg-green-100 text-green-800">Yes</Badge>
+                          ) : (
+                            <Badge className="bg-red-100 text-red-800">No</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Button variant="ghost" size="sm">
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       {/* Drawer */}
       <PayrollDrawer
@@ -271,7 +441,7 @@ export default function Payroll() {
       <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Calculate New Payroll</DialogTitle>
+            <DialogTitle>Generate New Payslip</DialogTitle>
             <DialogDescription>Select an employee and pay period</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -302,7 +472,7 @@ export default function Payroll() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreateDialogOpen(false)}>Cancel</Button>
             <Button onClick={handleCreatePayroll} disabled={isCreatingPayroll}>
-              {isCreatingPayroll ? "Calculating..." : "Calculate Payroll"}
+              {isCreatingPayroll ? "Calculating..." : "Generate Payslip"}
             </Button>
           </DialogFooter>
         </DialogContent>

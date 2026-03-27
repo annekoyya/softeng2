@@ -8,6 +8,8 @@ use App\Models\LeaveRequest;
 use App\Models\OvertimeRequest;
 use App\Models\Payslip;
 use App\Models\JobPosting;
+use App\Models\TrainingAssignment;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 
 class DashboardController extends Controller
@@ -27,6 +29,10 @@ class DashboardController extends Controller
             ->where('status', 'present')
             ->count();
 
+        $absentToday = Attendance::where('date', $today)
+            ->where('status', 'absent')
+            ->count();
+
         $pendingLeaves = LeaveRequest::where('status', 'pending')->count();
 
         $pendingOvertime = OvertimeRequest::where('status', 'pending')->count();
@@ -36,6 +42,52 @@ class DashboardController extends Controller
             ->sum('net_pay');
 
         $openJobs = JobPosting::where('status', 'open')->count();
+
+        // ── Weekly Attendance (Mon-Sun) ────────────────────────────────────────
+
+        $weekStart = now()->startOfWeek();
+        $weeklyAttendance = [];
+        for ($i = 0; $i < 7; $i++) {
+            $date = $weekStart->clone()->addDays($i);
+            $dayLabel = $date->format('D');
+            $presentCount = Attendance::where('date', $date->toDateString())
+                ->where('status', 'present')
+                ->count();
+            $weeklyAttendance[] = [
+                'day'     => $dayLabel,
+                'present' => $presentCount,
+            ];
+        }
+
+        // ── Recent Leave Requests ──────────────────────────────────────────────
+
+        $recentLeaveRequests = LeaveRequest::with('employee')
+            ->orderByDesc('created_at')
+            ->limit(5)
+            ->get()
+            ->map(fn ($req) => [
+                'id'            => $req->id,
+                'employee_name' => $req->employee->full_name ?? $req->employee->name ?? 'N/A',
+                'leave_type'    => $req->leave_type,
+                'status'        => $req->status,
+                'start_date'    => $req->start_date,
+                'end_date'      => $req->end_date,
+            ]);
+
+        // ── Upcoming Training Programs ─────────────────────────────────────────
+
+        $upcomingTraining = TrainingAssignment::where('status', 'scheduled')
+            ->where('scheduled_date', '>=', $today)
+            ->orderBy('scheduled_date')
+            ->with('trainingCourse')
+            ->limit(5)
+            ->get()
+            ->map(fn ($training) => [
+                'id'               => $training->id,
+                'course_name'      => $training->trainingCourse->course_name ?? 'N/A',
+                'scheduled_date'   => $training->scheduled_date,
+                'instructor'       => $training->instructor,
+            ]);
 
         // ── Payroll trend (last 6 months) ─────────────────────────────────────
 
@@ -86,10 +138,14 @@ class DashboardController extends Controller
         return response()->json([
             'total_employees'          => $totalEmployees,
             'present_today'            => $presentToday,
+            'absent_today'             => $absentToday,
             'pending_leaves'           => $pendingLeaves,
             'pending_overtime'         => $pendingOvertime,
             'total_payroll_this_month' => round((float) $payrollThisMonth),
             'open_jobs'                => $openJobs,
+            'weekly_attendance'        => $weeklyAttendance,
+            'recent_leave_requests'    => $recentLeaveRequests,
+            'upcoming_training'        => $upcomingTraining,
             'payroll_trend'            => $trend,
             'attendance_today'         => $attendanceSummary,
             'dept_headcount'           => $deptHeadcount,
