@@ -31,10 +31,16 @@ export function useRecruitment() {
     try {
       const params = status ? `?status=${status}` : "";
       const res = await authFetch(`${BASE}/job-postings${params}`);
+      if (!res.ok) {
+        setJobs([]);
+        return;
+      }
       const data = await res.json();
-      setJobs(data);
+      setJobs(Array.isArray(data) ? data : []);
     } catch (e: any) {
+      console.error("Failed to fetch jobs:", e.message);
       setError(e.message);
+      setJobs([]);
     } finally {
       setIsLoading(false);
     }
@@ -83,10 +89,16 @@ export function useRecruitment() {
         const res = await authFetch(
           `${BASE}/applicants?${params.toString()}`
         );
+        if (!res.ok) {
+          setApplicants([]);
+          return;
+        }
         const data = await res.json();
-        setApplicants(data);
+        setApplicants(Array.isArray(data) ? data : []);
       } catch (e: any) {
+        console.error("Failed to fetch applicants:", e.message);
         setError(e.message);
+        setApplicants([]);
       } finally {
         setIsLoading(false);
       }
@@ -140,10 +152,16 @@ export function useRecruitment() {
     try {
       const params = applicantId ? `?applicant_id=${applicantId}` : "";
       const res = await authFetch(`${BASE}/interviews${params}`);
+      if (!res.ok) {
+        setInterviews([]);
+        return;
+      }
       const data = await res.json();
-      setInterviews(data);
+      setInterviews(Array.isArray(data) ? data : []);
     } catch (e: any) {
+      console.error("Failed to fetch interviews:", e.message);
       setError(e.message);
+      setInterviews([]);
     } finally {
       setIsLoading(false);
     }
@@ -181,10 +199,16 @@ export function useRecruitment() {
     setIsLoading(true);
     try {
       const res = await authFetch(`${BASE}/job-offers`);
+      if (!res.ok) {
+        setOffers([]);
+        return;
+      }
       const data = await res.json();
-      setOffers(data);
+      setOffers(Array.isArray(data) ? data : []);
     } catch (e: any) {
+      console.error("Failed to fetch offers:", e.message);
       setError(e.message);
+      setOffers([]);
     } finally {
       setIsLoading(false);
     }

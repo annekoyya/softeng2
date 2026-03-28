@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useAuth } from "@/hooks/useAuth";
 import { useEmployees } from "@/hooks/useEmployees";
 import { useSalaryRevision } from "@/hooks/useSalaryRevision";
@@ -232,7 +233,8 @@ export default function SalaryRevisionPage() {
   }));
 
   return (
-    <div className="space-y-6 p-6">
+    <DashboardLayout>
+      <div className="space-y-6 p-6">
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-xl font-semibold">Salary revision history</h1>
@@ -281,6 +283,7 @@ export default function SalaryRevisionPage() {
           fetchEmployees(); // refresh salary in employee list
         }}
       />
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }

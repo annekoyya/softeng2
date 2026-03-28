@@ -664,8 +664,11 @@ export default function ApplicantPipeline({
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [selectedApplicant, setSelectedApplicant] = useState<Applicant | null>(null);
 
+  // Ensure applicants is always an array
+  const safeApplicants = Array.isArray(applicants) ? applicants : [];
+
   const stageApplicants = (key: ApplicationStatus) =>
-    applicants.filter((a) => a.status === key);
+    safeApplicants.filter((a) => a.status === key);
 
   const handleMoveForward = async (applicant: Applicant) => {
     const next = NEXT_STAGE[applicant.status];

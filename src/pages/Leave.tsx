@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useAuth } from "@/hooks/useAuth";
 import { useLeave } from "@/hooks/useLeave";
 import LeaveBalanceCard from "@/components/leave/LeaveBalanceCard";
@@ -76,7 +77,8 @@ export default function Leave() {
   const myBalances = balances.filter((b) => b.employee_id === employeeId);
 
   return (
-    <div className="space-y-6 p-6">
+    <DashboardLayout>
+      <div className="space-y-6 p-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Leave management</h1>
@@ -193,6 +195,7 @@ export default function Leave() {
           refresh();
         }}
       /> */}
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }

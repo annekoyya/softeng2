@@ -113,12 +113,15 @@ export default function LeaveRequestsTable({
   const [actionLoading, setActionLoading] = useState<number | null>(null);
   const [rejectingId,   setRejectingId]   = useState<number | null>(null);
 
-  const filtered = requests.filter((r) =>
+  // Ensure requests is always an array
+  const safeRequests = Array.isArray(requests) ? requests : [];
+
+  const filtered = safeRequests.filter((r) =>
     (statusFilter === "all" || r.status === statusFilter) &&
     (typeFilter   === "all" || r.leave_type === typeFilter)
   );
 
-  const pendingCount = requests.filter((r) => r.status === "pending").length;
+  const pendingCount = safeRequests.filter((r) => r.status === "pending").length;
 
   const handleApprove = async (id: number) => {
     setActionLoading(id);

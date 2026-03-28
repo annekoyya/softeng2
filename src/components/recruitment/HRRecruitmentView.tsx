@@ -143,9 +143,17 @@ export default function HRRecruitmentView() {
 
   useEffect(() => {
     authFetch("/api/job-postings?status=open")
-      .then((r) => r.json())
-      .then(setJobs)
-      .catch(() => {})
+      .then((r) => {
+        if (!r.ok) {
+          setJobs([]);
+          return null;
+        }
+        return r.json();
+      })
+      .then((data) => {
+        if (data) setJobs(Array.isArray(data) ? data : []);
+      })
+      .catch(() => setJobs([]))
       .finally(() => setLoadingJobs(false));
   }, []);
 
@@ -154,7 +162,15 @@ export default function HRRecruitmentView() {
     setLoadingApps(true);
     try {
       const res = await authFetch(`/api/applicants?job_posting_id=${job.id}`);
-      setApplicants(await res.json());
+      if (!res.ok) {
+        setApplicants([]);
+        return;
+      }
+      const data = await res.json();
+      setApplicants(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error("Failed to load applicants:", error);
+      setApplicants([]);
     } finally { setLoadingApps(false); }
   };
 
@@ -174,7 +190,11 @@ export default function HRRecruitmentView() {
     if (selectedJob) loadApplicants(selectedJob);
   };
 
-  const filteredApplicants = applicants.filter((a) =>
+  // Ensure arrays are always safe
+  const safeJobs = Array.isArray(jobs) ? jobs : [];
+  const safeApplicants = Array.isArray(applicants) ? applicants : [];
+
+  const filteredApplicants = safeApplicants.filter((a) =>
     !search ||
     `${a.first_name} ${a.last_name}`.toLowerCase().includes(search.toLowerCase()) ||
     a.email.toLowerCase().includes(search.toLowerCase())
@@ -185,14 +205,14 @@ export default function HRRecruitmentView() {
       {/* Left: Job list */}
       <div className="space-y-2">
         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-3">
-          Open positions ({jobs.length})
+          Open positions ({safeJobs.length})
         </p>
         {loadingJobs ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
-        ) : jobs.length === 0 ? (
+        ) : safeJobs.length === 0 ? (
           <p className="text-sm text-muted-foreground">No open positions.</p>
         ) : (
-          jobs.map((job) => (
+          safeJobs.map((job) => (
             <button
               key={job.id}
               onClick={() => loadApplicants(job)}

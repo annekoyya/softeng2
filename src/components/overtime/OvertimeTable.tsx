@@ -185,13 +185,16 @@ export default function OvertimeTable({
   const [approving, setApproving] = useState<OvertimeRequest | null>(null);
   const [rejectingId, setRejectingId]  = useState<number | null>(null);
 
-  const filtered = requests.filter((r) =>
+  // Ensure requests is always an array
+  const safeRequests = Array.isArray(requests) ? requests : [];
+
+  const filtered = safeRequests.filter((r) =>
     (statusFilter === "all" || r.status === statusFilter) &&
     (typeFilter   === "all" || r.overtime_type === typeFilter)
   );
 
-  const pendingCount  = requests.filter((r) => r.status === "pending").length;
-  const approvedHours = requests
+  const pendingCount  = safeRequests.filter((r) => r.status === "pending").length;
+  const approvedHours = safeRequests
     .filter((r) => r.status === "approved")
     .reduce((s, r) => s + (r.hours_approved ?? r.hours_requested), 0);
 

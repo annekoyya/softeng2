@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useAuth } from "@/hooks/useAuth";
 import { useHoliday } from "@/hooks/useHoliday";
 import { Button } from "@/components/ui/button";
@@ -254,7 +255,8 @@ export default function HolidayCalendar() {
   };
 
   return (
-    <div className="space-y-6 p-6">
+    <DashboardLayout>
+      <div className="space-y-6 p-6">
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-xl font-semibold">Holiday calendar</h1>
@@ -383,6 +385,7 @@ export default function HolidayCalendar() {
           fetchHolidays(viewYear);
         }}
       />
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }

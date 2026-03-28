@@ -19,13 +19,31 @@ export function useOvertime() {
       if (filters?.status)      p.set("status", filters.status);
       if (filters?.month)       p.set("month", filters.month);
       const res  = await authFetch(`/api/overtime-requests?${p}`);
-      setRequests(await res.json());
+      if (!res.ok) {
+        setRequests([]);
+        return;
+      }
+      const data = await res.json();
+      setRequests(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error("Failed to fetch overtime requests:", error);
+      setRequests([]);
     } finally { setLoading(false); }
   }, []);
 
   const fetchStats = useCallback(async () => {
-    const res = await authFetch("/api/overtime-requests/stats");
-    setStats(await res.json());
+    try {
+      const res = await authFetch("/api/overtime-requests/stats");
+      if (!res.ok) {
+        setStats(null);
+        return;
+      }
+      const data = await res.json();
+      setStats(data || null);
+    } catch (error) {
+      console.error("Failed to fetch overtime stats:", error);
+      setStats(null);
+    }
   }, []);
 
   const submitRequest = useCallback(async (payload: {

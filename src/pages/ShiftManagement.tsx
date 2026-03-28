@@ -1,5 +1,6 @@
 // src/pages/ShiftManagement.tsx
 import { useState, useEffect } from "react";
+import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { authFetch } from "@/hooks/api";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -303,7 +304,8 @@ export default function ShiftManagement() {
   );
 
   return (
-    <div className="space-y-6 p-6">
+    <DashboardLayout>
+      <div className="space-y-6 p-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-xl font-semibold">Shift management</h1>
         {canManage && (
@@ -437,5 +439,6 @@ export default function ShiftManagement() {
         onAssign={assignShift}
       />
     </div>
+    </DashboardLayout>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useAuth } from "@/hooks/useAuth";
 import { useOvertime } from "@/hooks/useOvertime";
 import OvertimeTable from "@/components/overtime/OvertimeTable";
@@ -44,7 +45,8 @@ export default function Overtime() {
   useEffect(() => { refresh(); }, [viewMode]);
 
   return (
-    <div className="space-y-6 p-6">
+    <DashboardLayout>
+      <div className="space-y-6 p-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Overtime</h1>
@@ -98,6 +100,7 @@ export default function Overtime() {
         onClose={() => setShowForm(false)}
         onSubmit={async (data) => { await submitRequest(data); refresh(); }}
       />
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }

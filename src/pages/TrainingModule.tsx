@@ -1,5 +1,6 @@
 // src/pages/TrainingModule.tsx
 import { useState, useEffect } from "react";
+import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { authFetch } from "@/hooks/api";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -303,7 +304,8 @@ export default function TrainingModule() {
   };
 
   return (
-    <div className="space-y-6 p-6">
+    <DashboardLayout>
+      <div className="space-y-6 p-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-xl font-semibold">Training & certifications</h1>
         {canManage && (
@@ -445,5 +447,6 @@ export default function TrainingModule() {
       <AssignDialog open={showAssign} courses={courses} employees={employees}
         onClose={() => setShowAssign(false)} onAssign={assignTraining} />
     </div>
+    </DashboardLayout>
   );
 }

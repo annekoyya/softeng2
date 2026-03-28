@@ -1,5 +1,6 @@
 // src/pages/YearEndTax.tsx
 import { useState, useEffect } from "react";
+import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { authFetch } from "@/hooks/api";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -146,7 +147,8 @@ export default function YearEndTax() {
   const overpaid        = summaries.filter((r) => r.tax_balance < -1).length;
 
   return (
-    <div className="space-y-6 p-6">
+    <DashboardLayout>
+      <div className="space-y-6 p-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-xl font-semibold">Year-end tax processing</h1>
         <div className="flex items-center gap-2">
@@ -252,5 +254,6 @@ export default function YearEndTax() {
         </Table>
       </div>
     </div>
+    </DashboardLayout>
   );
 }

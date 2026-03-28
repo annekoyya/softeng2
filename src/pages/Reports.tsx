@@ -1,5 +1,6 @@
 // src/pages/Reports.tsx
 import { useEffect, useState } from "react";
+import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useAuth } from "@/hooks/useAuth";
 import { useReports } from "@/hooks/useReports";
 import { authFetch } from "@/hooks/api";
@@ -237,7 +238,8 @@ export default function Reports() {
   };
 
   return (
-    <div className="space-y-6 p-6">
+    <DashboardLayout>
+      <div className="space-y-6 p-6">
       <h1 className="text-xl font-semibold">Reports</h1>
 
       <div className="grid lg:grid-cols-[1fr_280px] gap-6">
@@ -295,6 +297,7 @@ export default function Reports() {
           )}
         </div>
       </div>
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }
