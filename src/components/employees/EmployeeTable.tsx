@@ -1,9 +1,4 @@
-import { useState } from "react";
-import { Employee } from "@/types/employee";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Employee } from '@/types/employee';
 import {
   Table,
   TableBody,
@@ -11,236 +6,157 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Search, MoreHorizontal, Eye, Pencil, Trash2, Filter } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { departments } from "@/data/mockEmployees";
+} from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Eye, Edit, Trash2, Archive, RotateCcw } from 'lucide-react';
 
 interface EmployeeTableProps {
   employees: Employee[];
-  onView: (employee: Employee) => void;
-  onEdit: (employee: Employee) => void;
-  onDelete: (employee: Employee) => void;
-  isArchivedView?: boolean;
+  onView?: (employee: Employee) => void;
+  onEdit?: (employee: Employee) => void;
+  onDelete?: (employee: Employee) => void;
+  onArchive?: (employee: Employee) => void;
   onRestore?: (employee: Employee) => void;
-  onPurge?: (employee: Employee) => void;
+  showArchived?: boolean;
 }
 
-const statusStyles = {
-  active: "bg-success/10 text-success border-success/20",
-  on_leave: "bg-warning/10 text-warning border-warning/20",
-  terminated: "bg-destructive/10 text-destructive border-destructive/20",
-  suspended: "bg-muted text-muted-foreground border-muted",
-};
+export function EmployeeTable({
+  employees,
+  onView,
+  onEdit,
+  onDelete,
+  onArchive,
+  onRestore,
+  // showArchived = false,
+}: EmployeeTableProps) {
+  const getStatusBadge = (status: string) => {
+    const variants: Record<string, string> = {
+      active: 'bg-green-100 text-green-800',
+      on_leave: 'bg-yellow-100 text-yellow-800',
+      suspended: 'bg-orange-100 text-orange-800',
+      terminated: 'bg-red-100 text-red-800',
+    };
+    return (
+      <Badge className={variants[status] || 'bg-gray-100 text-gray-800'}>
+        {status.charAt(0).toUpperCase() + status.slice(1)}
+      </Badge>
+    );
+  };
 
-const statusLabels = {
-  active: "Active",
-  on_leave: "On Leave",
-  terminated: "Terminated",
-  suspended: "Suspended",
-};
-
-export function EmployeeTable({ employees, onView, onEdit, onDelete, isArchivedView = false, onRestore, onPurge }: EmployeeTableProps) {
-  const [search, setSearch] = useState("");
-  const [departmentFilter, setDepartmentFilter] = useState<string>("all");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-
-  const filteredEmployees = employees.filter((employee) => {
-    const matchesSearch =
-      employee.first_name.toLowerCase().includes(search.toLowerCase()) ||
-      employee.last_name.toLowerCase().includes(search.toLowerCase()) ||
-      employee.email.toLowerCase().includes(search.toLowerCase()) ||
-      employee.employee_id.toLowerCase().includes(search.toLowerCase());
-
-    const matchesDepartment =
-      departmentFilter === "all" || employee.department_id === departmentFilter;
-
-    const matchesStatus =
-      statusFilter === "all" || employee.status === statusFilter;
-
-    return matchesSearch && matchesDepartment && matchesStatus;
-  });
+  const getEmploymentTypeBadge = (type: string) => {
+    const variants: Record<string, string> = {
+      regular: 'bg-blue-100 text-blue-800',
+      probationary: 'bg-purple-100 text-purple-800',
+      contractual: 'bg-cyan-100 text-cyan-800',
+      part_time: 'bg-indigo-100 text-indigo-800',
+      intern: 'bg-pink-100 text-pink-800',
+    };
+    return (
+      <Badge variant="outline" className={variants[type]}>
+        {type.charAt(0).toUpperCase() + type.slice(1).replace('_', ' ')}
+      </Badge>
+    );
+  };
 
   return (
-    <div className="space-y-4">
-      {/* Filters */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Search employees..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-10"
-          />
-        </div>
-        <div className="flex gap-2">
-          <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
-            <SelectTrigger className="w-[180px]">
-              <Filter className="mr-2 h-4 w-4" />
-              <SelectValue placeholder="Department" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Departments</SelectItem>
-              {departments.map((dept) => (
-                <SelectItem key={dept.id} value={dept.id}>
-                  {dept.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-[140px]">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="on_leave">On Leave</SelectItem>
-              <SelectItem value="terminated">Terminated</SelectItem>
-              <SelectItem value="suspended">Suspended</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="rounded-xl border border-border bg-card">
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="w-[300px]">Employee</TableHead>
-              <TableHead>Department</TableHead>
-              <TableHead>Position</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Hire Date</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+    <div className="rounded-md border">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>ID</TableHead>
+            <TableHead>Name</TableHead>
+            <TableHead>Email</TableHead>
+            <TableHead>Department</TableHead>
+            <TableHead>Position</TableHead>
+            <TableHead>Employment Type</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Start Date</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {employees.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={9} className="text-center text-gray-500">
+                No employees found
+              </TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredEmployees.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="h-24 text-center">
-                  <p className="text-muted-foreground">No employees found.</p>
+          ) : (
+            employees.map((employee) => (
+              <TableRow key={employee.id}>
+                <TableCell className="font-medium">{employee.id}</TableCell>
+                <TableCell>
+                  {employee.full_name || `${employee.first_name} ${employee.last_name}`}
+                </TableCell>
+                <TableCell>{employee.email}</TableCell>
+                <TableCell>{employee.department}</TableCell>
+                <TableCell>{employee.job_category}</TableCell>
+                <TableCell>{getEmploymentTypeBadge(employee.employment_type)}</TableCell>
+                <TableCell>{getStatusBadge(employee.status)}</TableCell>
+                <TableCell>{employee.start_date}</TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end gap-2">
+                    {onView && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onView(employee)}
+                        title="View Details"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </Button>
+                    )}
+                    {onEdit && !employee.deleted_at && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onEdit(employee)}
+                        title="Edit"
+                      >
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                    )}
+                    {onArchive && !employee.deleted_at && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onArchive(employee)}
+                        title="Archive"
+                        className="text-yellow-600 hover:text-yellow-700"
+                      >
+                        <Archive className="h-4 w-4" />
+                      </Button>
+                    )}
+                    {onRestore && employee.deleted_at && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onRestore(employee)}
+                        title="Restore"
+                        className="text-green-600 hover:text-green-700"
+                      >
+                        <RotateCcw className="h-4 w-4" />
+                      </Button>
+                    )}
+                    {onDelete && employee.deleted_at && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onDelete(employee)}
+                        title="Permanently Delete"
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
                 </TableCell>
               </TableRow>
-            ) : (
-              filteredEmployees.map((employee, index) => (
-                <TableRow
-                  key={employee.id}
-                  className="animate-fade-in"
-                  style={{ animationDelay: `${index * 50}ms` }}
-                >
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <Avatar className="h-10 w-10 border-2 border-primary/20">
-                        <AvatarFallback className="bg-primary/10 text-primary font-medium text-sm">
-                          {employee.first_name[0]}
-                          {employee.last_name[0]}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <p className="font-medium text-card-foreground">
-                          {employee.first_name} {employee.last_name}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {employee.employee_id}
-                        </p>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {employee.department_name}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {employee.position}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant="outline"
-                      className={cn(
-                        "font-normal capitalize",
-                        statusStyles[employee.status]
-                      )}
-                    >
-                      {statusLabels[employee.status]}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {new Date(employee.hire_date).toLocaleDateString("en-PH", {
-                      year: "numeric",
-                      month: "short",
-                      day: "numeric",
-                    })}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        {!isArchivedView ? (
-                          <>
-                            <DropdownMenuItem onClick={() => onView(employee)}>
-                              <Eye className="mr-2 h-4 w-4" />
-                              View Details
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => onEdit(employee)}>
-                              <Pencil className="mr-2 h-4 w-4" />
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => onDelete(employee)}
-                              className="text-destructive focus:text-destructive"
-                            >
-                              <Trash2 className="mr-2 h-4 w-4" />
-                              Archive
-                            </DropdownMenuItem>
-                          </>
-                        ) : (
-                          <>
-                            <DropdownMenuItem onClick={() => onRestore && onRestore(employee)}>
-                              <Eye className="mr-2 h-4 w-4" />
-                              Restore
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => onPurge && onPurge(employee)}
-                              className="text-destructive focus:text-destructive"
-                            >
-                              <Trash2 className="mr-2 h-4 w-4" />
-                              Permanently Delete
-                            </DropdownMenuItem>
-                          </>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      {/* Results count */}
-      <p className="text-sm text-muted-foreground">
-        Showing {filteredEmployees.length} of {employees.length} employees
-      </p>
+            ))
+          )}
+        </TableBody>
+      </Table>
     </div>
   );
 }

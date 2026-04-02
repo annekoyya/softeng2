@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { Check, X, FileText, Download } from "lucide-react";
+import { Check, X, FileText } from "lucide-react";
 
 interface PayrollDrawerProps {
   open: boolean;
@@ -53,7 +53,8 @@ export function PayrollDrawer({
 }: PayrollDrawerProps) {
   if (!payroll) return null;
 
-  const formatCurrency = (value: number) => {
+  const formatCurrency = (value: number | undefined | null) => {
+    if (value === undefined || value === null) return "₱0.00";
     return new Intl.NumberFormat("en-PH", {
       style: "currency",
       currency: "PHP",
@@ -69,6 +70,11 @@ export function PayrollDrawer({
   };
 
   const breakdown = payroll.calculation_breakdown;
+
+  // Helper function to safely get amount
+  const getAmount = (item: any): number => {
+    return item?.amount || 0;
+  };
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
@@ -116,40 +122,40 @@ export function PayrollDrawer({
             <div className="space-y-3">
               <h3 className="font-semibold text-foreground">Earnings</h3>
               <div className="space-y-2">
-                {breakdown.earnings.base_salary?.amount > 0 && (
+                {getAmount(breakdown.earnings.base_salary) > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">
-                      {breakdown.earnings.base_salary?.label}
+                      {breakdown.earnings.base_salary?.label || "Base Salary"}
                     </span>
                     <span className="font-medium">
                       {formatCurrency(breakdown.earnings.base_salary?.amount)}
                     </span>
                   </div>
                 )}
-                {breakdown.earnings.overtime_pay?.amount > 0 && (
+                {getAmount(breakdown.earnings.overtime_pay) > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">
-                      {breakdown.earnings.overtime_pay?.label}
+                      {breakdown.earnings.overtime_pay?.label || "Overtime Pay"}
                     </span>
                     <span className="font-medium">
                       {formatCurrency(breakdown.earnings.overtime_pay?.amount)}
                     </span>
                   </div>
                 )}
-                {breakdown.earnings.bonuses?.amount > 0 && (
+                {getAmount(breakdown.earnings.bonuses) > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">
-                      {breakdown.earnings.bonuses?.label}
+                      {breakdown.earnings.bonuses?.label || "Bonuses"}
                     </span>
                     <span className="font-medium">
                       {formatCurrency(breakdown.earnings.bonuses?.amount)}
                     </span>
                   </div>
                 )}
-                {breakdown.earnings.allowances?.amount > 0 && (
+                {getAmount(breakdown.earnings.allowances) > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">
-                      {breakdown.earnings.allowances?.label}
+                      {breakdown.earnings.allowances?.label || "Allowances"}
                     </span>
                     <span className="font-medium">
                       {formatCurrency(breakdown.earnings.allowances?.amount)}
@@ -160,7 +166,7 @@ export function PayrollDrawer({
               <div className="border-t border-border pt-2">
                 <div className="flex justify-between font-semibold">
                   <span>Gross Salary</span>
-                  <span className="text-success">{formatCurrency(payroll.gross_salary)}</span>
+                  <span className="text-green-600">{formatCurrency(payroll.gross_salary)}</span>
                 </div>
               </div>
             </div>
@@ -171,52 +177,52 @@ export function PayrollDrawer({
             <div className="space-y-3">
               <h3 className="font-semibold text-foreground">Deductions</h3>
               <div className="space-y-2">
-                {breakdown.deductions.sss_contribution?.amount > 0 && (
+                {getAmount(breakdown.deductions.sss_contribution) > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">
-                      {breakdown.deductions.sss_contribution?.label}
+                      {breakdown.deductions.sss_contribution?.label || "SSS Contribution"}
                     </span>
-                    <span className="font-medium">
+                    <span className="font-medium text-red-600">
                       -{formatCurrency(breakdown.deductions.sss_contribution?.amount)}
                     </span>
                   </div>
                 )}
-                {breakdown.deductions.philhealth_contribution?.amount > 0 && (
+                {getAmount(breakdown.deductions.philhealth_contribution) > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">
-                      {breakdown.deductions.philhealth_contribution?.label}
+                      {breakdown.deductions.philhealth_contribution?.label || "PhilHealth Contribution"}
                     </span>
-                    <span className="font-medium">
+                    <span className="font-medium text-red-600">
                       -{formatCurrency(breakdown.deductions.philhealth_contribution?.amount)}
                     </span>
                   </div>
                 )}
-                {breakdown.deductions.pagibig_contribution?.amount > 0 && (
+                {getAmount(breakdown.deductions.pagibig_contribution) > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">
-                      {breakdown.deductions.pagibig_contribution?.label}
+                      {breakdown.deductions.pagibig_contribution?.label || "Pag-IBIG Contribution"}
                     </span>
-                    <span className="font-medium">
+                    <span className="font-medium text-red-600">
                       -{formatCurrency(breakdown.deductions.pagibig_contribution?.amount)}
                     </span>
                   </div>
                 )}
-                {breakdown.deductions.tax_withholding?.amount > 0 && (
+                {getAmount(breakdown.deductions.tax_withholding) > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">
-                      {breakdown.deductions.tax_withholding?.label}
+                      {breakdown.deductions.tax_withholding?.label || "Withholding Tax"}
                     </span>
-                    <span className="font-medium">
+                    <span className="font-medium text-red-600">
                       -{formatCurrency(breakdown.deductions.tax_withholding?.amount)}
                     </span>
                   </div>
                 )}
-                {breakdown.deductions.other_deductions?.amount > 0 && (
+                {getAmount(breakdown.deductions.other_deductions) > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">
-                      {breakdown.deductions.other_deductions?.label}
+                      {breakdown.deductions.other_deductions?.label || "Other Deductions"}
                     </span>
-                    <span className="font-medium">
+                    <span className="font-medium text-red-600">
                       -{formatCurrency(breakdown.deductions.other_deductions?.amount)}
                     </span>
                   </div>
@@ -225,7 +231,7 @@ export function PayrollDrawer({
               <div className="border-t border-border pt-2">
                 <div className="flex justify-between font-semibold">
                   <span>Total Deductions</span>
-                  <span className="text-destructive">
+                  <span className="text-red-600">
                     -{formatCurrency(payroll.total_deductions)}
                   </span>
                 </div>
@@ -234,12 +240,12 @@ export function PayrollDrawer({
           )}
 
           {/* Net Salary Summary */}
-          <div className="rounded-lg bg-success/10 border border-success/20 p-4">
+          <div className="rounded-lg bg-green-50 border border-green-200 p-4">
             <div className="flex justify-between items-center">
               <span className="text-lg font-semibold text-foreground">
                 Net Salary
               </span>
-              <span className="text-2xl font-bold text-success">
+              <span className="text-2xl font-bold text-green-600">
                 {formatCurrency(payroll.net_salary)}
               </span>
             </div>

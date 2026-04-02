@@ -143,13 +143,14 @@ export default function NewHireTab() {
     setLoading(true);
     try {
       const res = await authFetch("/api/new-hires");
-      setHires(await res.json());
+      const data = await res.json();
+      setHires(Array.isArray(data) ? data : []);
     } finally { setLoading(false); }
   };
 
   useEffect(() => { fetchHires(); }, []);
 
-  const filtered = hires.filter((h) => filter === "all" || h.status === filter);
+  const filtered = (Array.isArray(hires) ? hires : []).filter((h) => filter === "all" || h.status === filter);
 
   const counts = {
     all:         hires.length,

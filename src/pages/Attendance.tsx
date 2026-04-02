@@ -38,7 +38,6 @@ export default function Attendance() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const tabParam = searchParams.get("tab") || "overview";
-  const [requestType, setRequestType] = useState("leave");
   const [assignmentDialogOpen, setAssignmentDialogOpen] = useState(false);
 
   useEffect(() => {
@@ -149,28 +148,14 @@ export default function Attendance() {
           </Card>
         </TabsContent>
 
-        {/* 2. Overtime/Leave Requests Tab */}
+        {/* 2. Leave Requests Tab */}
         <TabsContent value="requests" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Submit Request</CardTitle>
+              <CardTitle>Submit Leave Request</CardTitle>
             </CardHeader>
             <CardContent>
               <form className="space-y-4">
-                {/* Request Type Toggle */}
-                <div>
-                  <Label>Request Type</Label>
-                  <Select value={requestType} onValueChange={setRequestType}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="leave">Leave Request</SelectItem>
-                      <SelectItem value="overtime">Overtime Request</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label>Employee ID</Label>
@@ -189,16 +174,12 @@ export default function Attendance() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label>
-                      {requestType === "leave" ? "Start Date" : "Date"}
-                    </Label>
+                    <Label>Start Date</Label>
                     <Input type="date" />
                   </div>
                   <div>
-                    <Label>
-                      {requestType === "leave" ? "End Date" : "Time"}
-                    </Label>
-                    <Input type={requestType === "leave" ? "date" : "time"} />
+                    <Label>End Date</Label>
+                    <Input type="date" />
                   </div>
                 </div>
 

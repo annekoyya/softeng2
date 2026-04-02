@@ -116,7 +116,7 @@ class EmployeeSeeder extends Seeder
             // ── MANAGERS ──────────────────────────────────────────────────
             [
                 'employee' => [
-                    'role'                     => 'Manager',
+                    'role'                     => 'Admin',
                     'status'                   => 'active',
                     'first_name'               => 'Jerome',
                     'last_name'                => 'Villanueva',
@@ -146,9 +146,10 @@ class EmployeeSeeder extends Seeder
             ],
             [
                 'employee' => [
-                    'role'                     => 'Manager',
+                    'role'                     => 'Admin',
                     'status'                   => 'active',
                     'first_name'               => 'Cindy',
+
                     'last_name'                => 'Ong',
                     'middle_name'              => 'Tan',
                     'date_of_birth'            => '1986-04-30',
@@ -351,6 +352,16 @@ class EmployeeSeeder extends Seeder
 
         // Print login credentials table
         $this->command->info('');
+        // Backfill shift defaults for any employee record without explicit shift configuration.
+        Employee::whereNull('shift_name')
+            ->orWhere('shift_name', '')
+            ->update([
+                'shift_name' => 'Regular',
+                'shift_start'=> '08:00',
+                'shift_end'  => '17:00',
+                'work_hours' => 8.00,
+            ]);
+
         $this->command->info('✅ Employees and user accounts seeded successfully!');
         $this->command->table(
             ['Name', 'Role', 'Department', 'Email', 'Password'],

@@ -186,14 +186,14 @@ export function AttendanceHistory({
                 </TableRow>
               ) : (
                 filtered.map((record) => (
-                  <TableRow key={`${record.employee.id}-${record.date}`}>
+                  <TableRow key={`${record.employee?.id}-${record.date}`}>
                     <TableCell>
                       <div>
                         <p className="font-semibold">
-                          {record.employee.first_name} {record.employee.last_name}
+                          {record.employee?.first_name} {record.employee?.last_name}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {record.employee.employee_id}
+                          ID: {record.employee?.id}
                         </p>
                       </div>
                     </TableCell>

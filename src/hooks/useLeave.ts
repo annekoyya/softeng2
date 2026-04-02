@@ -1,117 +1,128 @@
-import { useState, useCallback } from "react";
-import { authFetch } from "./api";
-import type { LeaveBalance, LeaveRequest, LeaveStatus, LeaveType } from "@/types/leave";
+// src/hooks/useLeaveRequests.ts
 
-const BASE = "/api";
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import axios from 'axios';
 
-export function useLeave() {
-  const [balances, setBalances]     = useState<LeaveBalance[]>([]);
-  const [requests, setRequests]     = useState<LeaveRequest[]>([]);
-  const [isLoading, setIsLoading]   = useState(false);
-  const [error, setError]           = useState<string | null>(null);
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
 
-  // ── Balances ────────────────────────────────────────────────────────────────
+export interface LeaveRequest {
+  id: number;
+  employee_id: number;
+  leave_type: 'vacation' | 'sick' | 'emergency' | 'unpaid' | 'other';
+  start_date: string;
+  end_date: string;
+  num_days: number;
+  reason?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  approved_date?: string;
+  rejection_reason?: string;
+}
 
-  const fetchBalances = useCallback(async (employeeId?: number, year?: number) => {
-    setIsLoading(true);
-    try {
-      const p = new URLSearchParams();
-      if (employeeId) p.set("employee_id", String(employeeId));
-      if (year)       p.set("year", String(year));
-      const res  = await authFetch(`${BASE}/leave-balances?${p}`);
-      const data = await res.json();
-      setBalances(data);
-    } catch (e: any) { setError(e.message); }
-    finally { setIsLoading(false); }
-  }, []);
+export interface LeaveBalance {
+  vacation_balance: number;
+  vacation_used: number;
+  vacation_remaining: number;
+  sick_balance: number;
+  sick_used: number;
+  sick_remaining: number;
+  emergency_balance: number;
+  emergency_used: number;
+  emergency_remaining: number;
+}
 
-  const adjustBalance = useCallback(async (
-    employeeId: number,
-    leaveType: LeaveType,
-    adjustment: number,
-    reason: string
-  ) => {
-    const res = await authFetch(`${BASE}/leave-balances/adjust`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ employee_id: employeeId, leave_type: leaveType, adjustment, reason }),
-    });
-    if (!res.ok) throw new Error("Failed to adjust balance");
-    return res.json();
-  }, []);
+const token = localStorage.getItem('token');
 
-  const runAccrual = useCallback(async () => {
-    const res = await authFetch(`${BASE}/leave-balances/accrue`, { method: "POST" });
-    if (!res.ok) throw new Error("Failed to run accrual");
-    return res.json();
-  }, []);
+export function useLeaveRequests(employeeId?: number) {
+  const queryClient = useQueryClient();
 
-  const runCarryOver = useCallback(async () => {
-    const res = await authFetch(`${BASE}/leave-balances/carry-over`, { method: "POST" });
-    if (!res.ok) throw new Error("Failed to run carry-over");
-    return res.json();
-  }, []);
+  // Get pending leave requests (for managers)
+  const { data: pendingRequests = [] } = useQuery({
+    queryKey: ['pending-leave-requests'],
+    queryFn: async () => {
+      const { data } = await axios.get(`${API_URL}/leaves/pending`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return data.data || [];
+    },
+  });
 
-  // ── Requests ────────────────────────────────────────────────────────────────
+  // Get employee leave balance
+  const { data: leaveBalance = null } = useQuery({
+    queryKey: ['leave-balance', employeeId],
+    queryFn: async () => {
+      if (!employeeId) return null;
+      const { data } = await axios.get(`${API_URL}/leaves/employee/${employeeId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return data.balance;
+    },
+    enabled: !!employeeId,
+  });
 
-  const fetchRequests = useCallback(async (filters?: {
-    employee_id?: number;
-    status?: LeaveStatus;
-    leave_type?: LeaveType;
-  }) => {
-    setIsLoading(true);
-    try {
-      const p = new URLSearchParams();
-      if (filters?.employee_id) p.set("employee_id", String(filters.employee_id));
-      if (filters?.status)      p.set("status", filters.status);
-      if (filters?.leave_type)  p.set("leave_type", filters.leave_type);
-      const res  = await authFetch(`${BASE}/leave-requests?${p}`);
-      const data = await res.json();
-      setRequests(data);
-    } catch (e: any) { setError(e.message); }
-    finally { setIsLoading(false); }
-  }, []);
+  // Get employee leave history
+  const { data: leaveHistory = [] } = useQuery({
+    queryKey: ['leave-history', employeeId],
+    queryFn: async () => {
+      if (!employeeId) return [];
+      const { data } = await axios.get(`${API_URL}/leaves/employee/${employeeId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return data.requests || [];
+    },
+    enabled: !!employeeId,
+  });
 
-  const submitRequest = useCallback(async (payload: {
-    leave_type: LeaveType;
-    start_date: string;
-    end_date: string;
-    reason: string;
-  }) => {
-    const res = await authFetch(`${BASE}/leave-requests`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (!res.ok) throw new Error("Failed to submit leave request");
-    return res.json();
-  }, []);
+  // Submit leave request
+  const submitMutation = useMutation({
+    mutationFn: async (leaveData: Omit<LeaveRequest, 'id' | 'status'>) => {
+      const { data } = await axios.post(`${API_URL}/leaves/request`, leaveData, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['leave-balance', 'leave-history'] });
+    },
+  });
 
-  const approveRequest = useCallback(async (id: number) => {
-    const res = await authFetch(`${BASE}/leave-requests/${id}/approve`, { method: "POST" });
-    if (!res.ok) throw new Error("Failed to approve");
-    return res.json();
-  }, []);
+  // Approve leave request
+  const approveMutation = useMutation({
+    mutationFn: async (leaveRequestId: number) => {
+      const { data } = await axios.post(
+        `${API_URL}/leaves/${leaveRequestId}/approve`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['pending-leave-requests'] });
+    },
+  });
 
-  const rejectRequest = useCallback(async (id: number, reason: string) => {
-    const res = await authFetch(`${BASE}/leave-requests/${id}/reject`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ reason }),
-    });
-    if (!res.ok) throw new Error("Failed to reject");
-    return res.json();
-  }, []);
-
-  const cancelRequest = useCallback(async (id: number) => {
-    const res = await authFetch(`${BASE}/leave-requests/${id}/cancel`, { method: "POST" });
-    if (!res.ok) throw new Error("Failed to cancel");
-    return res.json();
-  }, []);
+  // Reject leave request
+  const rejectMutation = useMutation({
+    mutationFn: async ({ leaveRequestId, reason }: { leaveRequestId: number; reason: string }) => {
+      const { data } = await axios.post(
+        `${API_URL}/leaves/${leaveRequestId}/reject`,
+        { reason },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['pending-leave-requests'] });
+    },
+  });
 
   return {
-    balances, requests, isLoading, error,
-    fetchBalances, adjustBalance, runAccrual, runCarryOver,
-    fetchRequests, submitRequest, approveRequest, rejectRequest, cancelRequest,
+    pendingRequests,
+    leaveBalance,
+    leaveHistory,
+    submitLeave: submitMutation.mutate,
+    approveLeave: approveMutation.mutate,
+    rejectLeave: rejectMutation.mutate,
+    isSubmitting: submitMutation.isPending,
+    isApproving: approveMutation.isPending,
   };
 }

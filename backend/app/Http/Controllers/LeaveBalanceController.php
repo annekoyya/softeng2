@@ -6,10 +6,12 @@ use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\LeaveBalance;
 use App\Models\LeaveRequest;
+use App\Services\LeaveAccrualService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 // ══════════════════════════════════════════════════════════════════════════════
 //  LeaveBalanceController
@@ -208,7 +210,64 @@ class LeaveBalanceController extends Controller
 
         return response()->json(['message' => "Seeded balances for {$employees->count()} employees.", 'created' => $created]);
     }
+
+    /**
+     * GET /api/leave-balances/{id}/summary
+     * Get leave balance summary for an employee
+     */
+    public function summary(Employee $employee, Request $request, LeaveAccrualService $accrualService): JsonResponse
+    {
+        $year = $request->query('year', now()->year);
+        $summary = $accrualService->getLeaveBalanceSummary($employee, $year);
+
+        return $this->success(compact('summary', 'year'));
+    }
+
+    /**
+     * POST /api/leave-balances/{id}/accrue
+     * Trigger monthly accrual with service integration
+     */
+    public function accrueWithService(Employee $employee, Request $request, LeaveAccrualService $accrualService): JsonResponse
+    {
+        $year = $request->query('year', now()->year);
+        $month = $request->query('month', now()->month);
+
+        try {
+            $result = $accrualService->accrueLeaves($employee, $year, true);
+            return $this->success($result, 'Leaves accrued successfully', 200);
+        } catch (\Exception $e) {
+            return $this->error($e->getMessage(), 422);
+        }
+    }
+
+    /**
+     * POST /api/leave-balances/{id}/adjust
+     * Manually adjust balance with audit trail
+     */
+    public function adjustWithService(Employee $employee, Request $request, LeaveAccrualService $accrualService): JsonResponse
+    {
+        $validated = $request->validate([
+            'leave_type' => 'required|string',
+            'days'       => 'required|numeric',
+            'reason'     => 'required|string',
+        ]);
+
+        try {
+            $adjustment = $accrualService->adjustBalance(
+                $employee,
+                $validated['leave_type'],
+                $validated['days'],
+                $validated['reason'],
+                Auth::id()
+            );
+
+            return $this->success($adjustment, 'Balance adjusted successfully', 201);
+        } catch (\Exception $e) {
+            return $this->error($e->getMessage(), 422);
+        }
+    }
 }
+
 
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -292,7 +351,7 @@ class LeaveRequestController extends Controller
     }
 
     // POST /api/leave-requests/{id}/approve
-    public function approve(int $id): JsonResponse
+    public function approve(int $id, LeaveAccrualService $accrualService): JsonResponse
     {
         $req = LeaveRequest::findOrFail($id);
 
@@ -300,16 +359,15 @@ class LeaveRequestController extends Controller
             return response()->json(['message' => 'Request is not pending.'], 422);
         }
 
-        DB::transaction(function () use ($req) {
+        DB::transaction(function () use ($req, $accrualService) {
             $req->update(['status' => 'approved', 'approved_by' => Auth::id()]);
 
-            // Deduct from balance
-            if ($req->leave_type !== 'unpaid') {
-                LeaveBalance::where([
-                    'employee_id' => $req->employee_id,
-                    'leave_type'  => $req->leave_type,
-                    'year'        => now()->year,
-                ])->increment('used_days', $req->days_requested);
+            // Deduct from balance using service
+            try {
+                $accrualService->deductLeaveOnApproval($req);
+            } catch (\Exception $e) {
+                // Log but don't fail - balance might not exist yet
+                Log::warning("Leave balance deduction failed: {$e->getMessage()}");
             }
 
             // Mark attendance records as "on-leave" for date range
@@ -330,7 +388,7 @@ class LeaveRequestController extends Controller
     }
 
     // POST /api/leave-requests/{id}/reject
-    public function reject(Request $request, int $id): JsonResponse
+    public function reject(Request $request, int $id, LeaveAccrualService $accrualService): JsonResponse
     {
         $req  = LeaveRequest::findOrFail($id);
         $data = $request->validate(['reason' => 'required|string|max:300']);
@@ -340,6 +398,14 @@ class LeaveRequestController extends Controller
         }
 
         $req->update(['status' => 'rejected', 'rejected_reason' => $data['reason']]);
+
+        // Restore balance if it was already deducted
+        try {
+            $accrualService->restoreLeaveOnRejection($req);
+        } catch (\Exception $e) {
+            Log::warning("Leave balance restoration failed: {$e->getMessage()}");
+        }
+
         return response()->json(['message' => 'Leave rejected.']);
     }
 

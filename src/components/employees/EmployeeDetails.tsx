@@ -1,249 +1,252 @@
-import { Employee } from "@/types/employee";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Mail,
-  Phone,
-  MapPin,
-  Calendar,
-  Briefcase,
-  Building2,
-  DollarSign,
-  User,
-  FileText,
-  AlertCircle,
-  Pencil,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Employee } from '@/types/employee';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Calendar, Mail, Phone, MapPin, Briefcase, DollarSign, User } from 'lucide-react';
 
 interface EmployeeDetailsProps {
   employee: Employee;
-  onEdit: () => void;
-  onClose: () => void;
+  onClose?: () => void;
 }
 
-const statusStyles = {
-  active: "bg-success/10 text-success border-success/20",
-  on_leave: "bg-warning/10 text-warning border-warning/20",
-  terminated: "bg-destructive/10 text-destructive border-destructive/20",
-  suspended: "bg-muted text-muted-foreground border-muted",
-};
+export function EmployeeDetails({ employee, onClose }: EmployeeDetailsProps) {
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'active': return 'bg-green-100 text-green-800';
+      case 'on_leave': return 'bg-yellow-100 text-yellow-800';
+      case 'suspended': return 'bg-orange-100 text-orange-800';
+      case 'terminated': return 'bg-red-100 text-red-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
 
-const statusLabels = {
-  active: "Active",
-  on_leave: "On Leave",
-  terminated: "Terminated",
-  suspended: "Suspended",
-};
+  const getEmploymentTypeLabel = (type: string) => {
+    switch (type) {
+      case 'regular': return 'Regular';
+      case 'probationary': return 'Probationary';
+      case 'contractual': return 'Contractual';
+      case 'part_time': return 'Part-time';
+      case 'intern': return 'Intern';
+      default: return type;
+    }
+  };
 
-export function EmployeeDetails({ employee, onEdit, onClose }: EmployeeDetailsProps) {
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-4">
-          <Avatar className="h-20 w-20 border-4 border-primary/20">
-            {employee.photo_url ? (
-              <img src={employee.photo_url} alt={`${employee.first_name} ${employee.last_name}`} className="object-cover" />
-            ) : (
-              <AvatarFallback className="bg-primary/10 text-primary text-2xl font-semibold">
-                {employee.first_name[0]}{employee.last_name[0]}
+    <Card className="w-full max-w-4xl mx-auto">
+      <CardHeader className="relative">
+        <div className="flex items-start justify-between">
+          <div className="flex items-center space-x-4">
+            <Avatar className="h-20 w-20">
+              {employee.photo_path && (
+                <AvatarImage src={employee.photo_path} alt={employee.full_name || `${employee.first_name} ${employee.last_name}`} />
+              )}
+              <AvatarFallback>
+                {employee.first_name?.[0]}{employee.last_name?.[0]}
               </AvatarFallback>
-            )}
-          </Avatar>
-          <div>
-            <h2 className="font-display text-2xl font-semibold text-card-foreground">
-              {employee.first_name} {employee.last_name}
-            </h2>
-            <p className="text-muted-foreground">{employee.employee_id}</p>
-            <Badge
-              variant="outline"
-              className={cn("mt-2 capitalize", statusStyles[employee.status])}
-            >
-              {statusLabels[employee.status]}
-            </Badge>
-          </div>
-        </div>
-        <Button onClick={onEdit} variant="outline" size="sm">
-          <Pencil className="mr-2 h-4 w-4" />
-          Edit Profile
-        </Button>
-      </div>
-
-      {/* Tabs */}
-      <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="employment">Employment</TabsTrigger>
-          <TabsTrigger value="documents">Documents</TabsTrigger>
-        </TabsList>
-
-        {/* Overview Tab */}
-        <TabsContent value="overview" className="space-y-6 pt-6">
-          <div className="grid gap-6 sm:grid-cols-2">
-            {/* Contact Information */}
-            <div className="rounded-lg border border-border bg-card p-4">
-              <h3 className="mb-4 font-semibold text-card-foreground">Contact Information</h3>
-              <div className="space-y-3">
-                <div className="flex items-center gap-3 text-sm">
-                  <Mail className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-muted-foreground">Email:</span>
-                  <a href={`mailto:${employee.email}`} className="text-primary hover:underline">
-                    {employee.email}
-                  </a>
-                </div>
-                <div className="flex items-center gap-3 text-sm">
-                  <Phone className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-muted-foreground">Phone:</span>
-                  <span>{employee.phone}</span>
-                </div>
-                <div className="flex items-start gap-3 text-sm">
-                  <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
-                  <span className="text-muted-foreground">Address:</span>
-                  <span className="flex-1">
-                    {employee.address}, {employee.city}, {employee.province} {employee.zip_code}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Personal Information */}
-            <div className="rounded-lg border border-border bg-card p-4">
-              <h3 className="mb-4 font-semibold text-card-foreground">Personal Information</h3>
-              <div className="space-y-3">
-                <div className="flex items-center gap-3 text-sm">
-                  <Calendar className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-muted-foreground">Date of Birth:</span>
-                  <span>
-                    {new Date(employee.date_of_birth).toLocaleDateString("en-PH", {
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    })}
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 text-sm">
-                  <User className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-muted-foreground">Gender:</span>
-                  <span className="capitalize">{employee.gender}</span>
-                </div>
+            </Avatar>
+            <div>
+              <CardTitle className="text-2xl">
+                {employee.full_name || `${employee.first_name} ${employee.last_name}`}
+              </CardTitle>
+              <CardDescription>{employee.job_category}</CardDescription>
+              <div className="flex gap-2 mt-2">
+                <Badge className={getStatusColor(employee.status)}>
+                  {employee.status.charAt(0).toUpperCase() + employee.status.slice(1)}
+                </Badge>
+                <Badge variant="outline">
+                  {getEmploymentTypeLabel(employee.employment_type)}
+                </Badge>
               </div>
             </div>
           </div>
-
-          {/* Emergency Contact */}
-          {employee.emergency_contact_name && (
-            <div className="rounded-lg border border-warning/30 bg-warning/5 p-4">
-              <div className="flex items-center gap-2 mb-3">
-                <AlertCircle className="h-4 w-4 text-warning" />
-                <h3 className="font-semibold text-card-foreground">Emergency Contact</h3>
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2 text-sm">
-                <div>
-                  <span className="text-muted-foreground">Name: </span>
-                  <span>{employee.emergency_contact_name}</span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Phone: </span>
-                  <span>{employee.emergency_contact_phone}</span>
-                </div>
-              </div>
-            </div>
+          {onClose && (
+            <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
+              ✕
+            </button>
           )}
-        </TabsContent>
+        </div>
+      </CardHeader>
 
-        {/* Employment Tab */}
-        <TabsContent value="employment" className="space-y-6 pt-6">
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div className="rounded-lg border border-border bg-card p-4">
-              <h3 className="mb-4 font-semibold text-card-foreground">Position Details</h3>
-              <div className="space-y-3">
-                <div className="flex items-center gap-3 text-sm">
-                  <Building2 className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-muted-foreground">Department:</span>
-                  <span>{employee.department_name}</span>
-                </div>
-                <div className="flex items-center gap-3 text-sm">
-                  <Briefcase className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-muted-foreground">Position:</span>
-                  <span>{employee.position}</span>
-                </div>
-                <div className="flex items-center gap-3 text-sm">
-                  <User className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-muted-foreground">Employment Type:</span>
-                  <span className="capitalize">{employee.employment_type}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-border bg-card p-4">
-              <h3 className="mb-4 font-semibold text-card-foreground">Compensation</h3>
-              <div className="space-y-3">
-                <div className="flex items-center gap-3 text-sm">
-                  <DollarSign className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-muted-foreground">Monthly Salary:</span>
-                  <span className="font-semibold text-primary">
-                    ₱{employee.salary.toLocaleString()}
-                  </span>
-                </div>
-                <div className="flex items-center gap-3 text-sm">
-                  <Calendar className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-muted-foreground">Hire Date:</span>
-                  <span>
-                    {new Date(employee.hire_date).toLocaleDateString("en-PH", {
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    })}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </TabsContent>
-
-        {/* Documents Tab */}
-        <TabsContent value="documents" className="space-y-6 pt-6">
-          {employee.documents && employee.documents.length > 0 ? (
-            <div className="space-y-3">
-              {employee.documents.map((doc) => (
-                <div
-                  key={doc.id}
-                  className="flex items-center justify-between rounded-lg border border-border bg-card p-4"
-                >
-                  <div className="flex items-center gap-3">
-                    <FileText className="h-5 w-5 text-muted-foreground" />
-                    <div>
-                      <p className="font-medium text-card-foreground">{doc.name}</p>
-                      <p className="text-sm text-muted-foreground capitalize">{doc.type}</p>
-                    </div>
-                  </div>
-                  <Button variant="ghost" size="sm">
-                    Download
-                  </Button>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-lg border border-dashed border-border bg-muted/30 p-8 text-center">
-              <FileText className="mx-auto h-12 w-12 text-muted-foreground" />
-              <p className="mt-4 font-medium text-card-foreground">No documents uploaded</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Documents like resume, contracts, and IDs will appear here.
+      <CardContent className="space-y-6">
+        {/* Personal Information */}
+        <div>
+          <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+            <User className="h-5 w-5" />
+            Personal Information
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <p className="text-sm text-gray-500">Full Name</p>
+              <p className="font-medium">
+                {employee.first_name} {employee.middle_name ? `${employee.middle_name} ` : ''}{employee.last_name}
+                {employee.name_extension && ` ${employee.name_extension}`}
               </p>
             </div>
-          )}
-        </TabsContent>
-      </Tabs>
+            <div className="space-y-1">
+              <p className="text-sm text-gray-500">Date of Birth</p>
+              <p className="font-medium">{employee.date_of_birth}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm text-gray-500 flex items-center gap-1">
+                <Mail className="h-3 w-3" /> Email
+              </p>
+              <p className="font-medium">{employee.email}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm text-gray-500 flex items-center gap-1">
+                <Phone className="h-3 w-3" /> Phone
+              </p>
+              <p className="font-medium">{employee.phone_number}</p>
+            </div>
+            <div className="space-y-1 md:col-span-2">
+              <p className="text-sm text-gray-500 flex items-center gap-1">
+                <MapPin className="h-3 w-3" /> Address
+              </p>
+              <p className="font-medium">{employee.home_address}</p>
+            </div>
+          </div>
+        </div>
 
-      {/* Footer Actions */}
-      <div className="flex justify-end border-t border-border pt-4">
-        <Button variant="outline" onClick={onClose}>
-          Close
-        </Button>
-      </div>
-    </div>
+        {/* Emergency Contact */}
+        <div>
+          <h3 className="text-lg font-semibold mb-3">Emergency Contact</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <p className="text-sm text-gray-500">Contact Person</p>
+              <p className="font-medium">{employee.emergency_contact_name}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm text-gray-500">Relationship</p>
+              <p className="font-medium">{employee.relationship}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm text-gray-500">Contact Number</p>
+              <p className="font-medium">{employee.emergency_contact_number}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Employment Details */}
+        <div>
+          <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+            <Briefcase className="h-5 w-5" />
+            Employment Details
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <p className="text-sm text-gray-500">Employee ID</p>
+              <p className="font-medium">{employee.id}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm text-gray-500">Department</p>
+              <p className="font-medium">{employee.department}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm text-gray-500">Position</p>
+              <p className="font-medium">{employee.job_category}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm text-gray-500">Role</p>
+              <p className="font-medium">{employee.role}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm text-gray-500 flex items-center gap-1">
+                <Calendar className="h-3 w-3" /> Start Date
+              </p>
+              <p className="font-medium">{employee.start_date}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm text-gray-500 flex items-center gap-1">
+                <DollarSign className="h-3 w-3" /> Basic Salary
+              </p>
+              <p className="font-medium">₱{Number(employee.basic_salary).toLocaleString()}</p>
+            </div>
+            {employee.reporting_manager && (
+              <div className="space-y-1">
+                <p className="text-sm text-gray-500">Reporting Manager</p>
+                <p className="font-medium">{employee.reporting_manager}</p>
+              </div>
+            )}
+            {employee.manager_id && (
+              <div className="space-y-1">
+                <p className="text-sm text-gray-500">Manager ID</p>
+                <p className="font-medium">{employee.manager_id}</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Government Numbers */}
+        {(employee.tin || employee.sss_number || employee.pagibig_number || employee.philhealth_number) && (
+          <div>
+            <h3 className="text-lg font-semibold mb-3">Government Information</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {employee.tin && (
+                <div className="space-y-1">
+                  <p className="text-sm text-gray-500">TIN</p>
+                  <p className="font-medium">{employee.tin}</p>
+                </div>
+              )}
+              {employee.sss_number && (
+                <div className="space-y-1">
+                  <p className="text-sm text-gray-500">SSS Number</p>
+                  <p className="font-medium">{employee.sss_number}</p>
+                </div>
+              )}
+              {employee.pagibig_number && (
+                <div className="space-y-1">
+                  <p className="text-sm text-gray-500">Pag-IBIG Number</p>
+                  <p className="font-medium">{employee.pagibig_number}</p>
+                </div>
+              )}
+              {employee.philhealth_number && (
+                <div className="space-y-1">
+                  <p className="text-sm text-gray-500">PhilHealth Number</p>
+                  <p className="font-medium">{employee.philhealth_number}</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Bank Details */}
+        {(employee.bank_name || employee.account_name || employee.account_number) && (
+          <div>
+            <h3 className="text-lg font-semibold mb-3">Bank Details</h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {employee.bank_name && (
+                <div className="space-y-1">
+                  <p className="text-sm text-gray-500">Bank</p>
+                  <p className="font-medium">{employee.bank_name}</p>
+                </div>
+              )}
+              {employee.account_name && (
+                <div className="space-y-1">
+                  <p className="text-sm text-gray-500">Account Name</p>
+                  <p className="font-medium">{employee.account_name}</p>
+                </div>
+              )}
+              {employee.account_number && (
+                <div className="space-y-1">
+                  <p className="text-sm text-gray-500">Account Number</p>
+                  <p className="font-medium">{employee.account_number}</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Dates */}
+        <div className="border-t pt-4">
+          <div className="grid grid-cols-2 gap-4 text-sm text-gray-500">
+            <p>Created: {new Date(employee.created_at).toLocaleDateString()}</p>
+            <p>Last Updated: {new Date(employee.updated_at).toLocaleDateString()}</p>
+            {employee.deleted_at && (
+              <p className="text-red-500">Archived: {new Date(employee.deleted_at).toLocaleDateString()}</p>
+            )}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

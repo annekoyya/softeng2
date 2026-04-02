@@ -45,6 +45,14 @@ Comprehensive HR management system for Blue Lotus Hotel with 45+ employees. Syst
 - **Database**: SQLite (file-based: `backend/emssss`)
 - **Date**: March 23, 2026 (hardcoded date for testing)
 
+### March 29, 2026 Patch Highlights
+- Admin and Manager roles unified (Manager now treated as Admin-like rights for all role checks and seeding).
+- EMS access now limited to Admin, HR and Accounting. Employee role is not allowed to use core EMS routes (database operations, HR workflows).
+- Payroll subsystem restricted to Admin/Accounting only (HR no longer has direct payroll compute/approve rights).
+- Leave request workflow updated: HR submits leaves; Admin/Manager approves/rejects; email notifications are sent to employee automatically.
+- New shift fields added to Employee model/table: `shift_name`, `shift_start`, `shift_end`, `work_hours` (read-only planning is expected in UI).
+- Legacy LeaveRequestController route duplication removed to avoid controller-not-found crashes.
+
 ---
 
 ## ARCHITECTURE & TECH STACK

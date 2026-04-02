@@ -1,43 +1,34 @@
+// database/migrations/2026_03_29_000003_create_overtime_requests_table.php
+
 <?php
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration
-{
-    /**
-     * Run the migrations.
-     */
+return new class extends Migration {
     public function up(): void
     {
-       Schema::create('overtime_requests', function (Blueprint $table) {
-    $table->id();
-    $table->foreignId('employee_id')->constrained('employees')->cascadeOnDelete();
-    $table->date('date');
-    $table->enum('overtime_type', ['regular','rest_day','special_holiday','regular_holiday'])
-          ->default('regular');
-    $table->decimal('hours_requested', 4, 1);
-    $table->decimal('hours_approved',  4, 1)->nullable();
-    $table->text('reason');
-    $table->enum('status', ['pending','approved','rejected','paid'])->default('pending');
-    $table->foreignId('approved_by')->nullable()->constrained('users')->nullOnDelete();
-    $table->text('rejected_reason')->nullable();
-    // Computed pay amount (filled on approve, based on employee's daily rate)
-    $table->decimal('computed_amount', 10, 2)->nullable();
-    // Once included in a payslip
-    $table->foreignId('payslip_id')->nullable()->constrained('payslips')->nullOnDelete();
-    $table->timestamps();
-});
+        Schema::create('overtime_requests', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('employee_id')->constrained();
+            $table->date('date');
+            $table->decimal('hours', 5, 2);
+            $table->enum('day_type', ['regular', 'rest_day', 'special_holiday', 'regular_holiday'])->default('regular');
+            $table->text('reason')->nullable();
+            $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
+            $table->foreignId('approved_by_user_id')->nullable()->constrained('users');
+            $table->timestamp('approved_date')->nullable();
+            $table->decimal('calculated_pay', 12, 2)->nullable();
+            $table->timestamps();
+            
+            $table->index(['employee_id', 'date']);
+            $table->index(['status', 'date']);
+        });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        //
+        Schema::dropIfExists('overtime_requests');
     }
 };
-
-

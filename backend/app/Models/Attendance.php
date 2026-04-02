@@ -4,158 +4,70 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Carbon\Carbon;
 
 class Attendance extends Model
 {
+    protected $table = 'attendance';
+
     protected $fillable = [
         'employee_id',
         'date',
-        'time_in',
-        'time_out',
         'status',
-        'minutes_late',
-        'hours_worked',
-        'recorded_by',
+        'check_in',
+        'check_out',
+        'is_holiday',
         'notes',
-        'within_grace_period',
-        'clock_in_ip',
-        'clock_out_ip',
-        'device_info',
+        'recorded_by_user_id',
     ];
 
     protected $casts = [
-        'date'                => 'date',
-        'within_grace_period' => 'boolean',
-        'minutes_late'        => 'integer',
-        'hours_worked'        => 'decimal:2',
+        'date' => 'date',
     ];
 
-    // Note: time_in / time_out are stored as TIME strings — not cast to datetime
-    // to avoid Carbon date-wrapping issues. Use getFormattedTimeIn/Out accessors.
-
-    // ─── Relationships ────────────────────────────────────────────────────────
-
+    // Relationships
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
-    public function recorder(): BelongsTo
+    public function recordedBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'recorded_by');
+        return $this->belongsTo(User::class, 'recorded_by_user_id');
     }
 
-    // ─── Scopes ───────────────────────────────────────────────────────────────
-
+    // Scopes
     public function scopeForDate($query, $date)
     {
         return $query->where('date', $date);
     }
 
-    public function scopeForDateRange($query, $startDate, $endDate)
+    public function scopeForEmployee($query, $employeeId)
     {
-        return $query->whereBetween('date', [$startDate, $endDate]);
+        return $query->where('employee_id', $employeeId);
     }
 
-    public function scopeByStatus($query, $status)
+    public function scopePresent($query)
     {
-        return $query->where('status', $status);
+        return $query->where('status', 'Present');
     }
 
-    public function scopeToday($query)
+    public function scopeAbsent($query)
     {
-        return $query->where('date', today());
+        return $query->where('status', 'Absent');
     }
 
-    public function scopeForMonth($query, $year, $month)
+    public function scopeLate($query)
     {
-        return $query->whereYear('date', $year)
-                     ->whereMonth('date', $month);
+        return $query->where('status', 'Late');
     }
 
-    // ─── State Checks ─────────────────────────────────────────────────────────
-
-    public function isClockedIn(): bool
+    public function scopeOnLeave($query)
     {
-        return $this->time_in !== null && $this->time_out === null;
+        return $query->where('status', 'On-leave');
     }
 
-    public function canClockOut(): bool
+    public function scopeHoliday($query)
     {
-        return $this->isClockedIn();
-    }
-
-    // ─── Calculations ─────────────────────────────────────────────────────────
-
-    /**
-     * Calculate and return hours worked between time_in and time_out.
-     */
-    public function calculateHoursWorked(): float
-    {
-        if ($this->time_in === null || $this->time_out === null) {
-            return 0;
-        }
-
-        $timeIn  = Carbon::createFromTimeString($this->time_in);
-        $timeOut = Carbon::createFromTimeString($this->time_out);
-
-        return round($timeOut->diffInMinutes($timeIn) / 60, 2);
-    }
-
-    /**
-     * Check if employee clocked in after shift start (default 08:00).
-     */
-    public function isLate(string $shiftStartTime = '08:00'): bool
-    {
-        if ($this->time_in === null) {
-            return false;
-        }
-
-        return Carbon::createFromTimeString($this->time_in)
-            ->greaterThan(Carbon::createFromTimeString($shiftStartTime));
-    }
-
-    /**
-     * Calculate minutes late from shift start.
-     */
-    public function calculateMinutesLate(string $shiftStartTime = '08:00'): int
-    {
-        if ($this->time_in === null || !$this->isLate($shiftStartTime)) {
-            return 0;
-        }
-
-        $clockIn = Carbon::createFromTimeString($this->time_in);
-        $shift   = Carbon::createFromTimeString($shiftStartTime);
-
-        return (int) $clockIn->diffInMinutes($shift);
-    }
-
-    // ─── Accessors ────────────────────────────────────────────────────────────
-
-    public function getFormattedTimeIn(): ?string
-    {
-        return $this->time_in
-            ? Carbon::createFromTimeString($this->time_in)->format('h:i A')
-            : null;
-    }
-
-    public function getFormattedTimeOut(): ?string
-    {
-        return $this->time_out
-            ? Carbon::createFromTimeString($this->time_out)->format('h:i A')
-            : null;
-    }
-
-    public function getStatusColor(): string
-    {
-        return match ($this->status) {
-            'present'  => 'green',
-            'late'     => 'yellow',
-            'absent'   => 'red',
-            'on_leave' => 'blue',
-            'half_day' => 'orange',
-            default    => 'gray',
-        };
+        return $query->where('is_holiday', true);
     }
 }

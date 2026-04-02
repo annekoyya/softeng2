@@ -1,302 +1,164 @@
-import { useState, useCallback } from "react";
-import { authFetch } from "./api";
-import type {
-  JobPosting,
-  Applicant,
-  Interview,
-  JobOffer,
-  RecruitmentStats,
-  PipelineSummary,
-  ApplicationStatus,
-} from "@/types/recruitment";
+// src/hooks/useRecruitment.ts
 
-const BASE = "/api";
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import axios from 'axios';
 
-// ─── Hook ──────────────────────────────────────────────────────────────────────
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
 
-export function useRecruitment() {
-  const [jobs, setJobs] = useState<JobPosting[]>([]);
-  const [applicants, setApplicants] = useState<Applicant[]>([]);
-  const [interviews, setInterviews] = useState<Interview[]>([]);
-  const [offers, setOffers] = useState<JobOffer[]>([]);
-  const [stats, setStats] = useState<RecruitmentStats | null>(null);
-  const [pipeline, setPipeline] = useState<PipelineSummary | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+export interface JobVacancy {
+  id: number;
+  job_title: string;
+  department: string;
+  num_slots: number;
+  status: 'open' | 'closed';
+  posted_date: string;
+}
 
-  // ── Job Postings ─────────────────────────────────────────────────────────────
+export interface Applicant {
+  id: number;
+  job_vacancy_id: number;
+  full_name: string;
+  email: string;
+  phone: string;
+  resume_path?: string;
+  status: 'applied' | 'shortlisted' | 'interviewed' | 'accepted' | 'rejected';
+}
 
-  const fetchJobs = useCallback(async (status?: string) => {
-    setIsLoading(true);
-    try {
-      const params = status ? `?status=${status}` : "";
-      const res = await authFetch(`${BASE}/job-postings${params}`);
-      if (!res.ok) {
-        setJobs([]);
-        return;
-      }
-      const data = await res.json();
-      setJobs(Array.isArray(data) ? data : []);
-    } catch (e: any) {
-      console.error("Failed to fetch jobs:", e.message);
-      setError(e.message);
-      setJobs([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+const token = localStorage.getItem('token');
 
-  const createJob = useCallback(async (payload: Partial<JobPosting>) => {
-    const res = await authFetch(`${BASE}/job-postings`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (!res.ok) throw new Error("Failed to create job posting");
-    return res.json();
-  }, []);
+export function useRecruitment(vacancyId?: number) {
+  const queryClient = useQueryClient();
 
-  const updateJob = useCallback(
-    async (id: number, payload: Partial<JobPosting>) => {
-      const res = await authFetch(`${BASE}/job-postings/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+  // Get job vacancies
+  const { data: vacancies = [] } = useQuery({
+    queryKey: ['job-vacancies'],
+    queryFn: async () => {
+      const { data } = await axios.get(`${API_URL}/recruitment/vacancies`, {
+        headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error("Failed to update job posting");
-      return res.json();
+      return data.data || [];
     },
-    []
-  );
+  });
 
-  const closeJob = useCallback(async (id: number) => {
-    const res = await authFetch(`${BASE}/job-postings/${id}/close`, {
-      method: "POST",
-    });
-    if (!res.ok) throw new Error("Failed to close job");
-    return res.json();
-  }, []);
-
-  // ── Applicants ───────────────────────────────────────────────────────────────
-
-  const fetchApplicants = useCallback(
-    async (jobId?: number, status?: ApplicationStatus) => {
-      setIsLoading(true);
-      try {
-        const params = new URLSearchParams();
-        if (jobId) params.set("job_posting_id", String(jobId));
-        if (status) params.set("status", status);
-        const res = await authFetch(
-          `${BASE}/applicants?${params.toString()}`
-        );
-        if (!res.ok) {
-          setApplicants([]);
-          return;
-        }
-        const data = await res.json();
-        setApplicants(Array.isArray(data) ? data : []);
-      } catch (e: any) {
-        console.error("Failed to fetch applicants:", e.message);
-        setError(e.message);
-        setApplicants([]);
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    []
-  );
-
-  const createApplicant = useCallback(
-    async (payload: Partial<Applicant>) => {
-      const res = await authFetch(`${BASE}/applicants`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+  // Get applicants
+  const { data: applicants = [] } = useQuery({
+    queryKey: ['applicants', vacancyId],
+    queryFn: async () => {
+      const { data } = await axios.get(`${API_URL}/recruitment/applicants`, {
+        params: { vacancy_id: vacancyId },
+        headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error("Failed to add applicant");
-      return res.json();
+      return data.data || [];
     },
-    []
-  );
+  });
 
-  const updateApplicantStatus = useCallback(
-    async (id: number, status: ApplicationStatus, notes?: string) => {
-      const res = await authFetch(`${BASE}/applicants/${id}/status`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status, notes }),
+  // Create vacancy
+  const createVacancyMutation = useMutation({
+    mutationFn: async (vacancyData: Omit<JobVacancy, 'id'>) => {
+      const { data } = await axios.post(`${API_URL}/recruitment/vacancies`, vacancyData, {
+        headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error("Failed to update status");
-      return res.json();
+      return data;
     },
-    []
-  );
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['job-vacancies'] });
+    },
+  });
 
-  const rateApplicant = useCallback(
-    async (id: number, rating: number, notes?: string) => {
-      const res = await authFetch(`${BASE}/applicants/${id}/rate`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rating, notes }),
+  // Submit applicant
+  const submitApplicantMutation = useMutation({
+    mutationFn: async (applicantData: Omit<Applicant, 'id' | 'status'>) => {
+      const { data } = await axios.post(`${API_URL}/recruitment/applicants`, applicantData, {
+        headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error("Failed to rate applicant");
-      return res.json();
+      return data;
     },
-    []
-  );
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['applicants'] });
+    },
+  });
 
-  // ── Interviews ───────────────────────────────────────────────────────────────
+  // Shortlist applicant
+  const shortlistMutation = useMutation({
+    mutationFn: async (applicantId: number) => {
+      const { data } = await axios.put(
+        `${API_URL}/recruitment/applicants/${applicantId}/shortlist`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['applicants'] });
+    },
+  });
 
-  const fetchInterviews = useCallback(async (applicantId?: number) => {
-    setIsLoading(true);
-    try {
-      const params = applicantId ? `?applicant_id=${applicantId}` : "";
-      const res = await authFetch(`${BASE}/interviews${params}`);
-      if (!res.ok) {
-        setInterviews([]);
-        return;
-      }
-      const data = await res.json();
-      setInterviews(Array.isArray(data) ? data : []);
-    } catch (e: any) {
-      console.error("Failed to fetch interviews:", e.message);
-      setError(e.message);
-      setInterviews([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  // Approve applicant
+  const approveMutation = useMutation({
+    mutationFn: async (applicantId: number) => {
+      const { data } = await axios.put(
+        `${API_URL}/recruitment/applicants/${applicantId}/approve`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['applicants'] });
+    },
+  });
 
-  const scheduleInterview = useCallback(
-    async (payload: Partial<Interview>) => {
-      const res = await authFetch(`${BASE}/interviews`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+  // Schedule interview
+  const scheduleInterviewMutation = useMutation({
+    mutationFn: async (interviewData: { applicant_id: number; interview_date: string }) => {
+      const { data } = await axios.post(`${API_URL}/recruitment/interviews`, interviewData, {
+        headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error("Failed to schedule interview");
-      return res.json();
+      return data;
     },
-    []
-  );
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['applicants'] });
+    },
+  });
 
-  const updateInterviewResult = useCallback(
-    async (id: number, result: Interview["result"], feedback?: string) => {
-      const res = await authFetch(`${BASE}/interviews/${id}/result`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ result, feedback }),
+  // Create new hire
+  const createNewHireMutation = useMutation({
+    mutationFn: async (newHireData: any) => {
+      const { data } = await axios.post(`${API_URL}/recruitment/new-hires`, newHireData, {
+        headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error("Failed to update interview result");
-      return res.json();
+      return data;
     },
-    []
-  );
-
-  // ── Offers ───────────────────────────────────────────────────────────────────
-
-  const fetchOffers = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const res = await authFetch(`${BASE}/job-offers`);
-      if (!res.ok) {
-        setOffers([]);
-        return;
-      }
-      const data = await res.json();
-      setOffers(Array.isArray(data) ? data : []);
-    } catch (e: any) {
-      console.error("Failed to fetch offers:", e.message);
-      setError(e.message);
-      setOffers([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  const createOffer = useCallback(async (payload: Partial<JobOffer>) => {
-    const res = await authFetch(`${BASE}/job-offers`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    if (!res.ok) throw new Error("Failed to create offer");
-    return res.json();
-  }, []);
-
-  const respondToOffer = useCallback(
-    async (id: number, status: "accepted" | "declined") => {
-      const res = await authFetch(`${BASE}/job-offers/${id}/respond`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
-      });
-      if (!res.ok) throw new Error("Failed to respond to offer");
-      return res.json();
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['applicants'] });
     },
-    []
-  );
+  });
 
-  // ── Convert accepted offer → new hire ────────────────────────────────────────
-
-  const convertToNewHire = useCallback(async (offerId: number) => {
-    const res = await authFetch(`${BASE}/job-offers/${offerId}/convert`, {
-      method: "POST",
-    });
-    if (!res.ok) throw new Error("Failed to convert to new hire");
-    return res.json();
-  }, []);
-
-  // ── Stats + pipeline ─────────────────────────────────────────────────────────
-
-  const fetchStats = useCallback(async () => {
-    try {
-      const res = await authFetch(`${BASE}/recruitment/stats`);
-      const data = await res.json();
-      setStats(data);
-    } catch {}
-  }, []);
-
-  const fetchPipeline = useCallback(async (jobId?: number) => {
-    try {
-      const params = jobId ? `?job_posting_id=${jobId}` : "";
-      const res = await authFetch(`${BASE}/recruitment/pipeline${params}`);
-      const data = await res.json();
-      setPipeline(data);
-    } catch {}
-  }, []);
+  // Onboard new hire
+  const onboardMutation = useMutation({
+    mutationFn: async (newHireId: number) => {
+      const { data } = await axios.post(
+        `${API_URL}/recruitment/new-hires/${newHireId}/onboard`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['applicants'] });
+    },
+  });
 
   return {
-    // state
-    jobs,
+    vacancies,
     applicants,
-    interviews,
-    offers,
-    stats,
-    pipeline,
-    isLoading,
-    error,
-    // job actions
-    fetchJobs,
-    createJob,
-    updateJob,
-    closeJob,
-    // applicant actions
-    fetchApplicants,
-    createApplicant,
-    updateApplicantStatus,
-    rateApplicant,
-    // interview actions
-    fetchInterviews,
-    scheduleInterview,
-    updateInterviewResult,
-    // offer actions
-    fetchOffers,
-    createOffer,
-    respondToOffer,
-    convertToNewHire,
-    // analytics
-    fetchStats,
-    fetchPipeline,
+    createVacancy: createVacancyMutation.mutate,
+    submitApplicant: submitApplicantMutation.mutate,
+    shortlistApplicant: shortlistMutation.mutate,
+    approveApplicant: approveMutation.mutate,
+    scheduleInterview: scheduleInterviewMutation.mutate,
+    createNewHire: createNewHireMutation.mutate,
+    onboardNewHire: onboardMutation.mutate,
+    isCreating: createVacancyMutation.isPending,
   };
 }

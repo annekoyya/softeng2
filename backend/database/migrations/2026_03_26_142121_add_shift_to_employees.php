@@ -11,11 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('employees', function (Blueprint $table) {
-    $table->string('shift_name')->nullable()->default('Regular shift')->after('department');
-    $table->string('shift_start')->nullable()->default('08:00')->after('shift_name');
-    $table->string('shift_end')->nullable()->default('17:00')->after('shift_start');
-});
+        if (!Schema::hasColumn('employees', 'shift_name')) {
+            Schema::table('employees', function (Blueprint $table) {
+                $table->string('shift_name')->nullable()->default('Regular shift')->after('department');
+                $table->string('shift_start')->nullable()->default('08:00')->after('shift_name');
+                $table->string('shift_end')->nullable()->default('17:00')->after('shift_start');
+                $table->decimal('work_hours', 5, 2)->default(8.00)->after('shift_end');
+            });
+        }
     }
 
     /**

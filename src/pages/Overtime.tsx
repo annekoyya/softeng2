@@ -1,106 +1,152 @@
-import { useEffect, useState } from "react";
-import { DashboardLayout } from "@/components/layout/DashboardLayout";
-import { useAuth } from "@/hooks/useAuth";
-import { useOvertime } from "@/hooks/useOvertime";
-import OvertimeTable from "@/components/overtime/OvertimeTable";
-import OvertimeRequestForm, { FileOvertimeButton } from "@/components/overtime/OvertimeRequestForm";
-import { Button } from "@/components/ui/button";
-import { RefreshCw, Clock, CheckCircle, AlertCircle, DollarSign } from "lucide-react";
+import React, { useState } from 'react';
+import { useOvertimeBalance } from '@/hooks/useOvertimeBalance';
+import { OvertimeApprovalForm } from '@/components/overtime/OvertimeApprovalForm';
+import { OvertimeCalculationBreakdown } from '@/components/overtime/OvertimeCalculationBreakdown';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Plus } from 'lucide-react';
 
-function StatCard({ icon: Icon, label, value, sub, color }: {
-  icon: React.ElementType; label: string; value: string | number; sub?: string; color: string;
-}) {
-  return (
-    <div className="rounded-lg bg-muted/40 border border-border/60 p-4 flex items-center gap-3">
-      <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${color}`}>
-        <Icon style={{ width: 18, height: 18 }} />
-      </div>
-      <div>
-        <p className="text-lg font-semibold leading-none">{value}</p>
-        {sub && <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>}
-        <p className="text-xs text-muted-foreground mt-0.5">{label}</p>
-      </div>
-    </div>
-  );
-}
-
-export default function Overtime() {
-  const { user } = useAuth();
-  const canManage = ["Admin", "HR Manager", "Manager"].includes(user?.role ?? "");
-
-  const {
-    requests, stats, isLoading,
-    fetchRequests, fetchStats, submitRequest, approve, reject,
-  } = useOvertime();
-
+export default function OvertimePage() {
+  const { overtimes, pending, createOvertime } = useOvertimeBalance();
   const [showForm, setShowForm] = useState(false);
-  const [viewMode, setViewMode] = useState<"my" | "all">(canManage ? "all" : "my");
-  const employeeId = (user as any)?.id ?? (user as any)?.employee_id;
+  const [formData, setFormData] = useState({
+    employee_id: '',
+    date: '',
+    hours_worked: '',
+    day_type: 'regular',
+  });
 
-  const refresh = () => {
-    fetchRequests(viewMode === "my" ? { employee_id: employeeId } : undefined);
-    fetchStats();
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    createOvertime({
+      employee_id: parseInt(formData.employee_id),
+      date: formData.date,
+      hours_worked: parseFloat(formData.hours_worked),
+      day_type: formData.day_type,
+    } as any);
+    setFormData({ employee_id: '', date: '', hours_worked: '', day_type: 'regular' });
+    setShowForm(false);
   };
 
-  useEffect(() => { refresh(); }, [viewMode]);
+  const approvedCount = (overtimes as any[]).filter((ot) => ot.status === 'approved').length;
 
   return (
-    <DashboardLayout>
-      <div className="space-y-6 p-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Overtime</h1>
-        <div className="flex items-center gap-2">
-          {canManage && (
-            <div className="flex items-center gap-0.5 bg-muted/50 p-1 rounded-lg">
-              {(["my","all"] as const).map((m) => (
-                <button key={m} onClick={() => setViewMode(m)}
-                  className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
-                    viewMode === m ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
-                  }`}>
-                  {m === "my" ? "My requests" : "All employees"}
-                </button>
-              ))}
-            </div>
-          )}
-          <Button size="sm" variant="outline" className="gap-1.5 h-8" onClick={refresh}>
-            <RefreshCw className="w-3.5 h-3.5" />Refresh
-          </Button>
-          <FileOvertimeButton onClick={() => setShowForm(true)} />
-        </div>
+    <div className="p-6 space-y-6">
+      <div className="flex justify-between items-center">
+        <h1 className="text-3xl font-bold">Overtime Management</h1>
+        <Button onClick={() => setShowForm(!showForm)} className="bg-blue-600">
+          <Plus className="w-4 h-4 mr-2" />
+          New Request
+        </Button>
       </div>
 
       {/* Stats */}
-      {stats && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <StatCard icon={AlertCircle}   label="Pending approval" value={stats.pending_count}
-            color="bg-amber-50 text-amber-600" />
-          <StatCard icon={CheckCircle}   label="Approved this month" value={stats.approved_this_month}
-            color="bg-emerald-50 text-emerald-600" />
-          <StatCard icon={Clock}         label="Total hours this month"
-            value={`${stats.total_hours_this_month.toFixed(1)} hrs`}
-            color="bg-blue-50 text-blue-600" />
-          <StatCard icon={DollarSign}    label="Estimated OT pay"
-            value={`₱${stats.total_amount_this_month.toLocaleString("en-PH", { minimumFractionDigits: 0 })}`}
-            color="bg-violet-50 text-violet-600" />
-        </div>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card className="p-4">
+          <p className="text-sm text-gray-600">Pending</p>
+          <p className="text-3xl font-bold text-orange-600">{pending.length}</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-sm text-gray-600">Approved</p>
+          <p className="text-3xl font-bold text-green-600">{approvedCount}</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-sm text-gray-600">Total Requests</p>
+          <p className="text-3xl font-bold">{overtimes.length}</p>
+        </Card>
+      </div>
+
+      {/* Form */}
+      {showForm && (
+        <Card className="p-6">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">Employee ID</label>
+                <input
+                  type="number"
+                  value={formData.employee_id}
+                  onChange={(e) => setFormData({ ...formData, employee_id: e.target.value })}
+                  className="w-full border rounded px-3 py-2"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Date</label>
+                <input
+                  type="date"
+                  value={formData.date}
+                  onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                  className="w-full border rounded px-3 py-2"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Hours</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={formData.hours_worked}
+                  onChange={(e) => setFormData({ ...formData, hours_worked: e.target.value })}
+                  className="w-full border rounded px-3 py-2"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium mb-1">Day Type</label>
+                <select
+                  value={formData.day_type}
+                  onChange={(e) => setFormData({ ...formData, day_type: e.target.value })}
+                  className="w-full border rounded px-3 py-2"
+                >
+                  <option value="regular">Regular Day (1.25x)</option>
+                  <option value="rest_day">Rest Day (1.30x)</option>
+                  <option value="special_holiday">Special Holiday (1.30x)</option>
+                  <option value="regular_holiday">National Holiday (1.50x)</option>
+                </select>
+              </div>
+            </div>
+
+            {formData.hours_worked && (
+              <OvertimeCalculationBreakdown
+                hoursWorked={parseFloat(formData.hours_worked) || 0}
+                hourlyRate={250}
+                multiplier={formData.day_type === 'regular' ? 1.25 : formData.day_type === 'rest_day' ? 1.30 : 1.50}
+                dayType={formData.day_type}
+              />
+            )}
+
+            <div className="flex gap-2">
+              <Button type="submit" className="bg-green-600">Create</Button>
+              <Button type="button" variant="outline" onClick={() => setShowForm(false)}>
+                Cancel
+              </Button>
+            </div>
+          </form>
+        </Card>
       )}
 
-      <OvertimeTable
-        requests={requests}
-        isLoading={isLoading}
-        canManage={canManage}
-        onApprove={approve}
-        onReject={reject}
-        onRefresh={refresh}
-      />
+      {/* Approval Section */}
+      <OvertimeApprovalForm />
 
-      <OvertimeRequestForm
-        open={showForm}
-        onClose={() => setShowForm(false)}
-        onSubmit={async (data) => { await submitRequest(data); refresh(); }}
-      />
+      {/* All Overtimes */}
+      <div>
+        <h3 className="text-lg font-semibold mb-4">All Overtime Requests</h3>
+        <div className="space-y-2">
+          {(overtimes as any[]).map((ot) => (
+            <Card key={ot.id} className="p-4 flex justify-between items-center">
+              <div>
+                <p className="font-semibold">{ot.hours_worked}h OT</p>
+                <p className="text-sm text-gray-600">{ot.date} • {ot.day_type}</p>
+              </div>
+              <Badge variant={ot.status === 'approved' ? 'default' : 'secondary'}>
+                {ot.status}
+              </Badge>
+            </Card>
+          ))}
+        </div>
       </div>
-    </DashboardLayout>
+    </div>
   );
 }

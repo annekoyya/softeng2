@@ -28,3 +28,43 @@ export const authFetch = async (
     },
   });
 };
+
+/**
+ * API helper object for common operations.
+ */
+export const api = {
+  get: (url: string) => authFetch(url),
+  post: (url: string, data?: any) => authFetch(url, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+  put: (url: string, data?: any) => authFetch(url, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  }),
+  patch: (url: string, data?: any) => authFetch(url, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  }),
+  delete: (url: string) => authFetch(url, {
+    method: 'DELETE',
+  }),
+  employee: () => ({
+    get: (url: string) => authFetch(`/api/employees${url}`),
+    post: (url: string, data?: any) => authFetch(`/api/employees${url}`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+    put: (url: string, data?: any) => authFetch(`/api/employees${url}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+    patch: (url: string, data?: any) => authFetch(`/api/employees${url}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+    delete: (url: string) => authFetch(`/api/employees${url}`, {
+      method: 'DELETE',
+    }),
+  }),
+};

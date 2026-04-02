@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { EmployeeTable } from "@/components/employees/EmployeeTable";
-import { EmployeeDetails } from "@/components/employees/EmployeeDetails";
 import { useEmployees } from "@/hooks/useEmployees";
 import { Employee } from "@/types/employee";
 import { Button } from "@/components/ui/button";
@@ -25,16 +24,13 @@ import { Archive, RotateCcw, Trash2, AlertTriangle } from "lucide-react";
 type ViewMode = "list" | "view";
 
 export default function ArchivedEmployees() {
-  const { employees, restoreEmployee, purgeEmployee } = useEmployees();
+  const { archivedEmployees, restoreEmployee, purgeEmployee } = useEmployees();
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
   const [employeeToRestore, setEmployeeToRestore] = useState<Employee | null>(null);
   const [purgeDialogOpen, setPurgeDialogOpen] = useState(false);
   const [employeeToPurge, setEmployeeToPurge] = useState<Employee | null>(null);
-
-  // Filter archived employees
-  const archivedEmployees = employees.filter((emp) => emp.archived === true);
 
   const handleView = (employee: Employee) => {
     setSelectedEmployee(employee);
@@ -116,11 +112,9 @@ export default function ArchivedEmployees() {
           <EmployeeTable
             employees={archivedEmployees}
             onView={handleView}
-            onEdit={() => {}} // Archived employees can't be edited
+            onEdit={() => {}}
             onDelete={handlePurge}
-            isArchivedView={true}
             onRestore={handleRestore}
-            onPurge={handlePurge}
           />
         </div>
       )}
@@ -133,8 +127,6 @@ export default function ArchivedEmployees() {
           </SheetHeader>
           {selectedEmployee && (
             <div className="mt-6 space-y-6">
-              {/* <EmployeeDetails employee={selectedEmployee} /> */}
-
               {/* Archived Info */}
               <div className="rounded-lg border border-warning/20 bg-warning/5 p-4">
                 <div className="flex gap-3">
@@ -145,9 +137,9 @@ export default function ArchivedEmployees() {
                     </h4>
                     <p className="mt-1 text-sm text-muted-foreground">
                       This employee record was archived on{" "}
-                      {selectedEmployee.archived_at
+                      {selectedEmployee.deleted_at
                         ? new Date(
-                            selectedEmployee.archived_at
+                            selectedEmployee.deleted_at
                           ).toLocaleDateString("en-US", {
                             year: "numeric",
                             month: "long",
@@ -208,7 +200,7 @@ export default function ArchivedEmployees() {
             <AlertDialogCancel className="flex-1">Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmRestore}
-              className="flex-1 bg-success hover:bg-success/90"
+              className="flex-1 bg-green-600 hover:bg-green-700"
             >
               <RotateCcw className="mr-2 h-4 w-4" />
               Restore

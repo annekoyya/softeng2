@@ -12,7 +12,15 @@ use Illuminate\Support\Facades\Auth;
 
 class PayrollController extends Controller
 {
-    public function __construct(private PayrollService $payrollService) {}
+    public function __construct(private PayrollService $payrollService)
+    {
+        $this->middleware(function ($request, $next) {
+            if ($guard = $this->guardPayrollAccess()) {
+                return $guard;
+            }
+            return $next($request);
+        });
+    }
 
     // ─── Read ─────────────────────────────────────────────────────────────────
 

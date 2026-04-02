@@ -9,6 +9,16 @@ use Illuminate\Support\Facades\Auth;
 
 class NewHireController extends Controller
 {
+    public function __construct()
+    {
+        $this->middleware(function ($request, $next) {
+            if ($guard = $this->guardEmsAccess()) {
+                return $guard;
+            }
+            return $next($request);
+        });
+    }
+
     /**
      * List all new hires (excluding already transferred).
      * GET /api/new-hires
@@ -67,7 +77,7 @@ class NewHireController extends Controller
             'department'               => 'nullable|string|max:100',
             'job_category'             => 'nullable|string|max:100',
             'employment_type'          => 'nullable|in:regular,probationary,contractual,part_time,intern',
-            'role'                     => 'nullable|in:Employee,HR,Manager,Accountant,Admin',
+            'role'                     => 'nullable|in:Employee,HR,Accountant,Admin',
             'basic_salary'             => 'nullable|numeric|min:0',
             'reporting_manager'        => 'nullable|string|max:100',
         ]);

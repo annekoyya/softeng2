@@ -8,181 +8,137 @@ use Illuminate\Http\JsonResponse;
 
 class EmployeeController extends Controller
 {
-    // ─── Read ─────────────────────────────────────────────────────────────────
+    public function __construct()
+    {
+        $this->middleware('auth:sanctum');
+    }
 
     /**
-     * List all active employees with optional filters.
+     * POST /api/employees
+     * Create employee
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $this->middleware('role:HR|Admin');
+
+        $validated = $request->validate([
+            'first_name' => 'required|string',
+            'last_name' => 'required|string',
+            'email' => 'required|email|unique:employees',
+            'phone_number' => 'required|string',
+            'date_of_birth' => 'required|date',
+            'home_address' => 'required|string',
+            'department' => 'required|string',
+            'job_category' => 'required|string',
+            'salary' => 'required|numeric',
+            'shift_sched' => 'required|in:morning,afternoon,night',
+            'sss_number' => 'nullable|string',
+            'pagibig_number' => 'nullable|string',
+            'tin' => 'nullable|string',
+            'bank_name' => 'nullable|string',
+            'account_number' => 'nullable|string',
+        ]);
+
+        $employee = Employee::create([
+            'first_name' => $validated['first_name'],
+            'last_name' => $validated['last_name'],
+            'email' => $validated['email'],
+            'phone_number' => $validated['phone_number'],
+            'date_of_birth' => $validated['date_of_birth'],
+            'home_address' => $validated['home_address'],
+            'department' => $validated['department'],
+            'job_category' => $validated['job_category'],
+            'salary' => $validated['salary'],
+            'shift_sched' => $validated['shift_sched'],
+            'sss_number' => $validated['sss_number'] ?? null,
+            'pagibig_number' => $validated['pagibig_number'] ?? null,
+            'tin' => $validated['tin'] ?? null,
+            'bank_name' => $validated['bank_name'] ?? null,
+            'account_number' => $validated['account_number'] ?? null,
+            'status' => 'active',
+            'start_date' => now()->toDateString(),
+        ]);
+
+        return response()->json([
+            'message' => 'Employee created',
+            'data' => $employee
+        ], 201);
+    }
+
+    /**
      * GET /api/employees
+     * List all employees
      */
     public function index(Request $request): JsonResponse
     {
         $query = Employee::query();
 
-        if ($request->filled('search')) {
-            $search = $request->query('search');
-            $query->where(function ($q) use ($search) {
-                $q->where('first_name', 'like', "%{$search}%")
-                  ->orWhere('last_name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
-            });
+        if ($request->status) {
+            $query->where('status', $request->status);
         }
 
-        if ($request->filled('department'))      $query->byDepartment($request->query('department'));
-        if ($request->filled('employment_type')) $query->byEmploymentType($request->query('employment_type'));
-        if ($request->filled('status'))          $query->where('status', $request->query('status'));
-        else                                     $query->active();
+        if ($request->department) {
+            $query->where('department', $request->department);
+        }
 
-        $employees = $query->orderBy('last_name')->orderBy('first_name')->paginate(20);
+        if ($request->search) {
+            $query->where('first_name', 'like', "%{$request->search}%")
+                  ->orWhere('last_name', 'like', "%{$request->search}%")
+                  ->orWhere('email', 'like', "%{$request->search}%");
+        }
 
-        return $this->success($employees);
+        $employees = $query->paginate(20);
+        return response()->json($employees);
     }
 
     /**
-     * Show a single employee's full profile.
-     * GET /api/employees/{employee}
+     * GET /api/employees/{id}
+     * Get employee details
      */
     public function show(Employee $employee): JsonResponse
     {
-        return $this->success(
-            $employee->load(['manager', 'leaveRequests' => fn($q) => $q->latest()->limit(5)])
-        );
+        $employee->load('reportingManager', 'user');
+        return response()->json($employee);
     }
 
     /**
-     * List archived (soft-deleted) employees.
-     * GET /api/employees/archived
-     */
-    public function archived(Request $request): JsonResponse
-    {
-        $query = Employee::onlyTrashed();
-
-        if ($request->filled('search')) {
-            $search = $request->query('search');
-            $query->where(function ($q) use ($search) {
-                $q->where('first_name', 'like', "%{$search}%")
-                  ->orWhere('last_name', 'like', "%{$search}%");
-            });
-        }
-
-        $employees = $query->orderBy('deleted_at', 'desc')->paginate(20);
-
-        return $this->success($employees);
-    }
-
-    // ─── Create & Edit ────────────────────────────────────────────────────────
-
-    /**
-     * Create a new employee.
-     * POST /api/employees
-     */
-    public function store(Request $request): JsonResponse
-    {
-        $validated = $this->validateEmployee($request);
-        $employee  = Employee::create($validated);
-
-        return $this->created($employee, 'Employee created successfully');
-    }
-
-    /**
-     * Update an existing employee.
-     * PUT /api/employees/{employee}
+     * PUT /api/employees/{id}
+     * Update employee
      */
     public function update(Request $request, Employee $employee): JsonResponse
     {
-        $validated = $this->validateEmployee($request, $employee->id);
-        $employee->update($validated);
-
-        return $this->success($employee->fresh(), 'Employee updated successfully');
-    }
-
-    // ─── Status ───────────────────────────────────────────────────────────────
-
-    /**
-     * Update employee status.
-     * PATCH /api/employees/{employee}/status
-     */
-    public function updateStatus(Request $request, Employee $employee): JsonResponse
-    {
         $validated = $request->validate([
-            'status'   => 'required|in:active,on_leave,suspended,terminated',
-            'end_date' => 'required_if:status,terminated|nullable|date',
+            'first_name' => 'string',
+            'last_name' => 'string',
+            'phone_number' => 'string',
+            'home_address' => 'string',
+            'department' => 'string',
+            'job_category' => 'string',
+            'salary' => 'numeric',
+            'shift_sched' => 'in:morning,afternoon,night',
+            'sss_number' => 'nullable|string',
+            'pagibig_number' => 'nullable|string',
+            'tin' => 'nullable|string',
+            'bank_name' => 'nullable|string',
+            'account_number' => 'nullable|string',
         ]);
 
         $employee->update($validated);
 
-        return $this->success($employee, 'Employee status updated');
-    }
-
-    // ─── Archive / Restore / Purge ────────────────────────────────────────────
-
-    /**
-     * Soft-delete (archive) an employee.
-     * DELETE /api/employees/{employee}
-     */
-    public function destroy(Employee $employee): JsonResponse
-    {
-        $employee->delete();
-
-        return $this->success(null, "{$employee->full_name} has been archived");
-    }
-
-    /**
-     * Restore a soft-deleted employee.
-     * POST /api/employees/{id}/restore
-     */
-    public function restore(int $id): JsonResponse
-    {
-        $employee = Employee::onlyTrashed()->findOrFail($id);
-        $employee->restore();
-
-        return $this->success($employee, "{$employee->full_name} has been restored");
-    }
-
-    /**
-     * Permanently delete an archived employee. Admin only.
-     * DELETE /api/employees/{id}/purge
-     */
-    public function purge(int $id): JsonResponse
-    {
-        $employee = Employee::onlyTrashed()->findOrFail($id);
-        $name     = $employee->full_name;
-        $employee->forceDelete();
-
-        return $this->success(null, "{$name} has been permanently deleted");
-    }
-
-    // ─── Private Helpers ──────────────────────────────────────────────────────
-
-    private function validateEmployee(Request $request, ?int $ignoreId = null): array
-    {
-        return $request->validate([
-            'first_name'               => 'required|string|max:100',
-            'last_name'                => 'required|string|max:100',
-            'middle_name'              => 'nullable|string|max:100',
-            'name_extension'           => 'nullable|string|max:10',
-            'date_of_birth'            => 'required|date|before:today',
-            'email'                    => 'required|email|unique:employees,email,' . ($ignoreId ?? 'NULL'),
-            'phone_number'             => 'required|string|max:20',
-            'home_address'             => 'required|string|max:500',
-            'emergency_contact_name'   => 'required|string|max:100',
-            'emergency_contact_number' => 'required|string|max:20',
-            'relationship'             => 'required|string|max:50',
-            'tin'                      => 'nullable|string|max:20',
-            'sss_number'               => 'nullable|string|max:20',
-            'pagibig_number'           => 'nullable|string|max:20',
-            'philhealth_number'        => 'nullable|string|max:20',
-            'bank_name'                => 'nullable|string|max:100',
-            'account_name'             => 'nullable|string|max:100',
-            'account_number'           => 'nullable|string|max:30',
-            'start_date'               => 'required|date',
-            'end_date'                 => 'nullable|date|after:start_date',
-            'department'               => 'required|string|max:100',
-            'job_category'             => 'required|string|max:100',
-            'employment_type'          => 'required|in:regular,probationary,contractual,part_time,intern',
-            'reporting_manager'        => 'nullable|string|max:100',
-            'basic_salary'             => 'required|numeric|min:0',
-            'role'                     => 'sometimes|in:Employee,HR,Manager,Accountant,Admin',
-            'manager_id'               => 'nullable|exists:employees,id',
+        return response()->json([
+            'message' => 'Employee updated',
+            'data' => $employee
         ]);
+    }
+
+    /**
+     * DELETE /api/employees/{id}
+     * Archive employee
+     */
+    public function archive(Employee $employee): JsonResponse
+    {
+        $employee->update(['status' => 'archived']);
+
+        return response()->json(['message' => 'Employee archived']);
     }
 }

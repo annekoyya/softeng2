@@ -5,6 +5,23 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int        $id
+ * @property int        $employee_id
+ * @property \Carbon\Carbon $pay_period_start
+ * @property \Carbon\Carbon $pay_period_end
+ * @property float      $base_salary
+ * @property float      $overtime_pay
+ * @property float      $bonuses
+ * @property float      $allowances
+ * @property float      $gross_salary
+ * @property float      $total_deductions
+ * @property float      $net_salary
+ * @property string     $status
+ * @property string|null $notes
+ * @property int|null   $approved_by
+ * @property \Carbon\Carbon|null $approved_at
+ */
 class Payroll extends Model
 {
     protected $fillable = [

@@ -19,7 +19,7 @@ import {
 import {
   Sheet, SheetContent, SheetHeader, SheetTitle,
 } from "@/components/ui/sheet";
-import { UserPlus, Download } from "lucide-react";
+import { Download } from "lucide-react";
 
 type ViewMode = "list" | "add" | "edit" | "view";
 
@@ -120,7 +120,7 @@ export default function Employees() {
     setSelectedEmployee(null);
   };
 
-  // Fix: use deleted_at instead of archived boolean
+  // Filter archived employees based on deleted_at
   const displayedEmployees = showArchived ? archivedEmployees : employees;
 
   return (
@@ -136,12 +136,9 @@ export default function Employees() {
           </p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline">
+          <Button variant="outline" onClick={() => setViewMode("add")}>
             <Download className="mr-2 h-4 w-4" />
-            Export
-          </Button>
-          <Button onClick={() => { handleTabChange("employees"); setViewMode("add"); }}>
-            <UserPlus className="mr-2 h-4 w-4" /> New Employee
+            Add Employee
           </Button>
         </div>
       </div>
@@ -185,7 +182,6 @@ export default function Employees() {
             onView={handleView}
             onEdit={handleEdit}
             onDelete={handleDelete}
-            isArchivedView={showArchived}
             onRestore={async (emp) => await restoreEmployee(emp.id)}
             onPurge={(emp) => handlePurge(emp)}
           />
@@ -224,11 +220,15 @@ export default function Employees() {
       {/* View Employee Sheet */}
       <Sheet open={viewMode === "view"} onOpenChange={(open) => !open && handleCloseForm()}>
         <SheetContent className="w-full sm:max-w-xl overflow-y-auto">
-          <SheetHeader className="sr-only">
+          <SheetHeader>
             <SheetTitle>Employee Details</SheetTitle>
           </SheetHeader>
           {selectedEmployee && (
-            <EmployeeDetails employee={selectedEmployee} onEdit={() => setViewMode("edit")} onClose={handleCloseForm} />
+            <EmployeeDetails 
+              employee={selectedEmployee} 
+              onEdit={() => setViewMode("edit")} 
+              onClose={handleCloseForm} 
+            />
           )}
         </SheetContent>
       </Sheet>

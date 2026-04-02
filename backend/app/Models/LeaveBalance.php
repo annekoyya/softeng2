@@ -3,122 +3,56 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-
-// ══════════════════════════════════════════════════════════════════════════════
-//  LeaveBalance
-// ══════════════════════════════════════════════════════════════════════════════
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class LeaveBalance extends Model
 {
     protected $fillable = [
-        'employee_id', 'leave_type', 'year',
-        'entitled_days', 'used_days', 'carried_over',
+        'employee_id',
+        'year',
+        'vacation_balance',
+        'vacation_used',
+        'sick_balance',
+        'sick_used',
+        'emergency_balance',
+        'emergency_used',
+        'last_updated',
     ];
 
     protected $casts = [
-        'entitled_days' => 'decimal:1',
-        'used_days'     => 'decimal:1',
-        'carried_over'  => 'decimal:1',
+        'last_updated' => 'datetime',
     ];
 
-    protected $appends = ['remaining_days', 'pending_days'];
-
-    public function employee()
+    // Relationships
+    public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
-    /** Remaining = (entitled + carried_over) - used - pending */
-    public function getRemainingDaysAttribute(): float
+    // Scopes
+    public function scopeForYear($query, $year)
     {
-        return max(0,
-            (float)$this->entitled_days
-            + (float)$this->carried_over
-            - (float)$this->used_days
-            - (float)$this->getPendingDaysAttribute()
-        );
+        return $query->where('year', $year);
     }
 
-    /** Days currently sitting in pending requests */
-    public function getPendingDaysAttribute(): float
+    public function scopeForEmployee($query, $employeeId)
     {
-        return (float) LeaveRequest::where('employee_id', $this->employee_id)
-            ->where('leave_type', $this->leave_type)
-            ->where('status', 'pending')
-            ->whereYear('start_date', $this->year)
-            ->sum('days_requested');
+        return $query->where('employee_id', $employeeId);
     }
 
-    public function scopeForYear($q, int $year)
+    // Accessors
+    public function getVacationRemainingAttribute(): int
     {
-        return $q->where('year', $year);
+        return $this->vacation_balance - $this->vacation_used;
     }
 
-    /**
-     * Monthly accrual amounts per leave type (PH Labour Code).
-     * Accrued types earn 1.25 days/month = 15/year.
-     */
-    public static function monthlyAccrual(string $leaveType): float
+    public function getSickRemainingAttribute(): int
     {
-        return match ($leaveType) {
-            'vacation', 'sick' => 1.25,   // 15 days / 12 months
-            default            => 0,
-        };
+        return $this->sick_balance - $this->sick_used;
     }
 
-    /**
-     * Full annual entitlement for non-accrued leave types.
-     * These are granted up-front at the start of the year.
-     */
-    public static function annualEntitlement(string $leaveType): float
+    public function getEmergencyRemainingAttribute(): int
     {
-        return match ($leaveType) {
-            'emergency'   => 3,
-            'maternity'   => 105,
-            'paternity'   => 7,
-            'bereavement' => 3,
-            'solo_parent' => 7,
-            'unpaid'      => 0,
-            default       => 0,
-        };
-    }
-
-    /** Max days that can carry over to the next year */
-    public static function carryOverMax(string $leaveType): float
-    {
-        return match ($leaveType) {
-            'vacation', 'sick' => 5,
-            default            => 0,
-        };
-    }
-}
-
-
-// ══════════════════════════════════════════════════════════════════════════════
-//  LeaveRequest (updated model — replace your existing one)
-// ══════════════════════════════════════════════════════════════════════════════
-
-class LeaveRequest extends Model
-{
-    protected $fillable = [
-        'employee_id', 'leave_type', 'start_date', 'end_date',
-        'days_requested', 'reason', 'status',
-        'approved_by', 'rejected_reason',
-    ];
-
-    protected $casts = [
-        'start_date'     => 'date',
-        'end_date'       => 'date',
-        'days_requested' => 'decimal:1',
-    ];
-
-    public function employee()
-    {
-        return $this->belongsTo(Employee::class);
-    }
-
-    public function approvedBy()
-    {
-        return $this->belongsTo(User::class, 'approved_by');
+        return $this->emergency_balance - $this->emergency_used;
     }
 }

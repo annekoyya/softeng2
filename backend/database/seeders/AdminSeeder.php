@@ -28,10 +28,10 @@ class AdminSeeder extends Seeder
                 'role'     => 'HR',
             ],
             [
-                'name'     => 'Department Manager',
+                'name'     => 'Department Admin',
                 'email'    => 'manager@hrharmony.com',
                 'password' => Hash::make('Manager@1'),
-                'role'     => 'Manager',
+                'role'     => 'Admin',
             ],
             [
                 'name'     => 'Accountant',

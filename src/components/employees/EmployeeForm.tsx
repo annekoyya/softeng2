@@ -1,505 +1,464 @@
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Employee, EmployeeFormData } from "@/types/employee";
-import { departments } from "@/data/mockEmployees";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Camera, Upload } from "lucide-react";
-import { useState } from "react";
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Employee, EmployeeFormData } from '@/types/employee';
 
 const employeeSchema = z.object({
-  first_name: z.string().min(2, "First name must be at least 2 characters").max(50),
-  last_name: z.string().min(2, "Last name must be at least 2 characters").max(50),
-  email: z.string().email("Invalid email address"),
-  phone: z.string().min(10, "Phone number must be at least 10 characters"),
-  date_of_birth: z.string().min(1, "Date of birth is required"),
-  gender: z.enum(["male", "female", "other"]),
-  address: z.string().min(5, "Address must be at least 5 characters"),
-  city: z.string().min(2, "City is required"),
-  province: z.string().min(2, "Province is required"),
-  zip_code: z.string().min(4, "Zip code is required"),
-  department_id: z.string().min(1, "Department is required"),
-  position: z.string().min(2, "Position is required"),
-  employment_type: z.enum(["full-time", "part-time", "contract", "intern"]),
-  hire_date: z.string().min(1, "Hire date is required"),
-  salary: z.coerce.number().min(1, "Salary must be greater than 0"),
-  status: z.enum(["active", "on_leave", "terminated", "suspended"]),
-  photo_url: z.string().optional(),
-  emergency_contact_name: z.string().optional(),
-  emergency_contact_phone: z.string().optional(),
+  first_name: z.string().min(1, 'First name is required'),
+  last_name: z.string().min(1, 'Last name is required'),
+  middle_name: z.string().optional(),
+  name_extension: z.string().optional(),
+  date_of_birth: z.string().min(1, 'Date of birth is required'),
+  email: z.string().email('Invalid email address'),
+  phone_number: z.string().min(1, 'Phone number is required'),
+  home_address: z.string().min(1, 'Address is required'),
+  emergency_contact_name: z.string().min(1, 'Emergency contact name is required'),
+  emergency_contact_number: z.string().min(1, 'Emergency contact number is required'),
+  relationship: z.string().min(1, 'Relationship is required'),
+  tin: z.string().optional(),
+  sss_number: z.string().optional(),
+  pagibig_number: z.string().optional(),
+  philhealth_number: z.string().optional(),
+  bank_name: z.string().optional(),
+  account_name: z.string().optional(),
+  account_number: z.string().optional(),
+  start_date: z.string().min(1, 'Start date is required'),
+  end_date: z.string().optional(),
+  department: z.string().min(1, 'Department is required'),
+  job_category: z.string().min(1, 'Job category is required'),
+  employment_type: z.enum(['regular', 'probationary', 'contractual', 'part_time', 'intern']),
+  reporting_manager: z.string().optional(),
+  basic_salary: z.number().min(0, 'Salary must be positive'),
+  role: z.enum(['Employee', 'HR', 'Manager', 'Accountant', 'Admin']).optional(),
+  manager_id: z.number().optional(),
 });
 
 interface EmployeeFormProps {
   employee?: Employee;
   onSubmit: (data: EmployeeFormData) => Promise<void>;
-  onCancel: () => void;
+  onCancel?: () => void;
   isLoading?: boolean;
 }
 
 export function EmployeeForm({ employee, onSubmit, onCancel, isLoading }: EmployeeFormProps) {
-  const [photoPreview, setPhotoPreview] = useState<string | null>(employee?.photo_url || null);
-
-  const form = useForm<z.infer<typeof employeeSchema>>({
+  const {
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<EmployeeFormData>({
     resolver: zodResolver(employeeSchema),
-    defaultValues: {
-      first_name: employee?.first_name || "",
-      last_name: employee?.last_name || "",
-      email: employee?.email || "",
-      phone: employee?.phone || "",
-      date_of_birth: employee?.date_of_birth || "",
-      gender: employee?.gender || "male",
-      address: employee?.address || "",
-      city: employee?.city || "",
-      province: employee?.province || "",
-      zip_code: employee?.zip_code || "",
-      department_id: employee?.department_id || "",
-      position: employee?.position || "",
-      employment_type: employee?.employment_type || "full-time",
-      hire_date: employee?.hire_date || "",
-      salary: employee?.salary || 0,
-      status: employee?.status || "active",
-      photo_url: employee?.photo_url || "",
-      emergency_contact_name: employee?.emergency_contact_name || "",
-      emergency_contact_phone: employee?.emergency_contact_phone || "",
+    defaultValues: employee ? {
+      first_name: employee.first_name,
+      last_name: employee.last_name,
+      middle_name: employee.middle_name || undefined,
+      name_extension: employee.name_extension || undefined,
+      date_of_birth: employee.date_of_birth,
+      email: employee.email,
+      phone_number: employee.phone_number,
+      home_address: employee.home_address,
+      emergency_contact_name: employee.emergency_contact_name,
+      emergency_contact_number: employee.emergency_contact_number,
+      relationship: employee.relationship,
+      tin: employee.tin || undefined,
+      sss_number: employee.sss_number || undefined,
+      pagibig_number: employee.pagibig_number || undefined,
+      philhealth_number: employee.philhealth_number || undefined,
+      bank_name: employee.bank_name || undefined,
+      account_name: employee.account_name || undefined,
+      account_number: employee.account_number || undefined,
+      start_date: employee.start_date,
+      end_date: employee.end_date || undefined,
+      department: employee.department,
+      job_category: employee.job_category,
+      employment_type: employee.employment_type,
+      reporting_manager: employee.reporting_manager || undefined,
+      basic_salary: parseFloat(employee.basic_salary),
+      role: employee.role,
+      manager_id: employee.manager_id || undefined,
+    } : {
+      employment_type: 'regular',
+      role: 'Employee',
     },
   });
 
-  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPhotoPreview(reader.result as string);
-        form.setValue("photo_url", reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleSubmit = async (data: z.infer<typeof employeeSchema>) => {
-    await onSubmit(data as EmployeeFormData);
-  };
-
-  const firstName = form.watch("first_name");
-  const lastName = form.watch("last_name");
-
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-        <Tabs defaultValue="personal" className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="personal">Personal</TabsTrigger>
-            <TabsTrigger value="employment">Employment</TabsTrigger>
-            <TabsTrigger value="contact">Contact</TabsTrigger>
-            <TabsTrigger value="documents">Documents</TabsTrigger>
-          </TabsList>
-
-          {/* Personal Information Tab */}
-          <TabsContent value="personal" className="space-y-6 pt-6">
-            {/* Photo Upload */}
-            <div className="flex items-center gap-6">
-              <div className="relative">
-                <Avatar className="h-24 w-24 border-4 border-primary/20">
-                  {photoPreview ? (
-                    <img src={photoPreview} alt="Preview" className="object-cover" />
-                  ) : (
-                    <AvatarFallback className="bg-primary/10 text-primary text-2xl font-semibold">
-                      {firstName?.[0] || "?"}{lastName?.[0] || "?"}
-                    </AvatarFallback>
-                  )}
-                </Avatar>
-                <label
-                  htmlFor="photo-upload"
-                  className="absolute bottom-0 right-0 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-colors hover:bg-primary/90"
-                >
-                  <Camera className="h-4 w-4" />
-                  <input
-                    id="photo-upload"
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handlePhotoChange}
-                  />
-                </label>
-              </div>
-              <div>
-                <h4 className="font-medium text-card-foreground">Profile Photo</h4>
-                <p className="text-sm text-muted-foreground">
-                  JPG, PNG or GIF. Max size 2MB.
-                </p>
-              </div>
-            </div>
-
-            {/* Name Fields */}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField
-                control={form.control}
+    <Card className="w-full max-w-4xl mx-auto">
+      <CardHeader>
+        <CardTitle>{employee ? 'Edit Employee' : 'Add New Employee'}</CardTitle>
+        <CardDescription>
+          {employee ? 'Update employee information' : 'Enter employee details to create a new record'}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          {/* Personal Information */}
+          <div>
+            <h3 className="text-lg font-semibold mb-4">Personal Information</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Controller
                 name="first_name"
+                control={control}
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>First Name *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter first name" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+                  <div>
+                    <label className="text-sm font-medium">First Name *</label>
+                    <Input {...field} placeholder="First name" />
+                    {errors.first_name && <p className="text-sm text-red-500">{errors.first_name.message}</p>}
+                  </div>
                 )}
               />
-              <FormField
-                control={form.control}
+              <Controller
                 name="last_name"
+                control={control}
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Last Name *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter last name" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+                  <div>
+                    <label className="text-sm font-medium">Last Name *</label>
+                    <Input {...field} placeholder="Last name" />
+                    {errors.last_name && <p className="text-sm text-red-500">{errors.last_name.message}</p>}
+                  </div>
                 )}
               />
-            </div>
-
-            {/* Personal Details */}
-            <div className="grid gap-4 sm:grid-cols-3">
-              <FormField
-                control={form.control}
+              <Controller
+                name="middle_name"
+                control={control}
+                render={({ field }) => (
+                  <div>
+                    <label className="text-sm font-medium">Middle Name</label>
+                    <Input {...field} placeholder="Middle name" />
+                  </div>
+                )}
+              />
+              <Controller
+                name="name_extension"
+                control={control}
+                render={({ field }) => (
+                  <div>
+                    <label className="text-sm font-medium">Name Extension</label>
+                    <Input {...field} placeholder="Jr., Sr., III, etc." />
+                  </div>
+                )}
+              />
+              <Controller
                 name="date_of_birth"
+                control={control}
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Date of Birth *</FormLabel>
-                    <FormControl>
-                      <Input type="date" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+                  <div>
+                    <label className="text-sm font-medium">Date of Birth *</label>
+                    <Input type="date" {...field} />
+                    {errors.date_of_birth && <p className="text-sm text-red-500">{errors.date_of_birth.message}</p>}
+                  </div>
                 )}
               />
-              <FormField
-                control={form.control}
-                name="gender"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Gender *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select gender" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="male">Male</SelectItem>
-                        <SelectItem value="female">Female</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
+              <Controller
                 name="email"
+                control={control}
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email *</FormLabel>
-                    <FormControl>
-                      <Input type="email" placeholder="email@example.com" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+                  <div>
+                    <label className="text-sm font-medium">Email *</label>
+                    <Input type="email" {...field} placeholder="email@example.com" />
+                    {errors.email && <p className="text-sm text-red-500">{errors.email.message}</p>}
+                  </div>
+                )}
+              />
+              <Controller
+                name="phone_number"
+                control={control}
+                render={({ field }) => (
+                  <div>
+                    <label className="text-sm font-medium">Phone Number *</label>
+                    <Input {...field} placeholder="+63 912 345 6789" />
+                    {errors.phone_number && <p className="text-sm text-red-500">{errors.phone_number.message}</p>}
+                  </div>
+                )}
+              />
+              <Controller
+                name="home_address"
+                control={control}
+                render={({ field }) => (
+                  <div className="md:col-span-2">
+                    <label className="text-sm font-medium">Address *</label>
+                    <Input {...field} placeholder="Complete address" />
+                    {errors.home_address && <p className="text-sm text-red-500">{errors.home_address.message}</p>}
+                  </div>
                 )}
               />
             </div>
+          </div>
 
-            {/* Address */}
-            <FormField
-              control={form.control}
-              name="address"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Address *</FormLabel>
-                  <FormControl>
-                    <Textarea placeholder="Enter full address" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="grid gap-4 sm:grid-cols-3">
-              <FormField
-                control={form.control}
-                name="city"
+          {/* Emergency Contact */}
+          <div>
+            <h3 className="text-lg font-semibold mb-4">Emergency Contact</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Controller
+                name="emergency_contact_name"
+                control={control}
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>City *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="City" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+                  <div>
+                    <label className="text-sm font-medium">Contact Person *</label>
+                    <Input {...field} placeholder="Full name" />
+                    {errors.emergency_contact_name && <p className="text-sm text-red-500">{errors.emergency_contact_name.message}</p>}
+                  </div>
                 )}
               />
-              <FormField
-                control={form.control}
-                name="province"
+              <Controller
+                name="relationship"
+                control={control}
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Province *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Province" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+                  <div>
+                    <label className="text-sm font-medium">Relationship *</label>
+                    <Input {...field} placeholder="Spouse, Parent, etc." />
+                    {errors.relationship && <p className="text-sm text-red-500">{errors.relationship.message}</p>}
+                  </div>
                 )}
               />
-              <FormField
-                control={form.control}
-                name="zip_code"
+              <Controller
+                name="emergency_contact_number"
+                control={control}
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Zip Code *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Zip Code" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+                  <div>
+                    <label className="text-sm font-medium">Contact Number *</label>
+                    <Input {...field} placeholder="Emergency phone number" />
+                    {errors.emergency_contact_number && <p className="text-sm text-red-500">{errors.emergency_contact_number.message}</p>}
+                  </div>
                 )}
               />
             </div>
-          </TabsContent>
+          </div>
 
-          {/* Employment Tab */}
-          <TabsContent value="employment" className="space-y-6 pt-6">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="department_id"
+          {/* Government Numbers */}
+          <div>
+            <h3 className="text-lg font-semibold mb-4">Government Information</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Controller
+                name="tin"
+                control={control}
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Department *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select department" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {departments.map((dept) => (
-                          <SelectItem key={dept.id} value={dept.id}>
-                            {dept.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
+                  <div>
+                    <label className="text-sm font-medium">TIN</label>
+                    <Input {...field} placeholder="Tax Identification Number" />
+                  </div>
                 )}
               />
-              <FormField
-                control={form.control}
-                name="position"
+              <Controller
+                name="sss_number"
+                control={control}
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Position *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="e.g., Front Desk Manager" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+                  <div>
+                    <label className="text-sm font-medium">SSS Number</label>
+                    <Input {...field} placeholder="SSS number" />
+                  </div>
+                )}
+              />
+              <Controller
+                name="pagibig_number"
+                control={control}
+                render={({ field }) => (
+                  <div>
+                    <label className="text-sm font-medium">Pag-IBIG Number</label>
+                    <Input {...field} placeholder="Pag-IBIG number" />
+                  </div>
+                )}
+              />
+              <Controller
+                name="philhealth_number"
+                control={control}
+                render={({ field }) => (
+                  <div>
+                    <label className="text-sm font-medium">PhilHealth Number</label>
+                    <Input {...field} placeholder="PhilHealth number" />
+                  </div>
                 )}
               />
             </div>
+          </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField
-                control={form.control}
+          {/* Employment Details */}
+          <div>
+            <h3 className="text-lg font-semibold mb-4">Employment Details</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Controller
+                name="start_date"
+                control={control}
+                render={({ field }) => (
+                  <div>
+                    <label className="text-sm font-medium">Start Date *</label>
+                    <Input type="date" {...field} />
+                    {errors.start_date && <p className="text-sm text-red-500">{errors.start_date.message}</p>}
+                  </div>
+                )}
+              />
+              <Controller
+                name="end_date"
+                control={control}
+                render={({ field }) => (
+                  <div>
+                    <label className="text-sm font-medium">End Date</label>
+                    <Input type="date" {...field} />
+                  </div>
+                )}
+              />
+              <Controller
+                name="department"
+                control={control}
+                render={({ field }) => (
+                  <div>
+                    <label className="text-sm font-medium">Department *</label>
+                    <Input {...field} placeholder="IT, HR, Finance, etc." />
+                    {errors.department && <p className="text-sm text-red-500">{errors.department.message}</p>}
+                  </div>
+                )}
+              />
+              <Controller
+                name="job_category"
+                control={control}
+                render={({ field }) => (
+                  <div>
+                    <label className="text-sm font-medium">Job Category *</label>
+                    <Input {...field} placeholder="Software Engineer, HR Manager, etc." />
+                    {errors.job_category && <p className="text-sm text-red-500">{errors.job_category.message}</p>}
+                  </div>
+                )}
+              />
+              <Controller
                 name="employment_type"
+                control={control}
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Employment Type *</FormLabel>
+                  <div>
+                    <label className="text-sm font-medium">Employment Type *</label>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select type" />
-                        </SelectTrigger>
-                      </FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select employment type" />
+                      </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="full-time">Full-time</SelectItem>
-                        <SelectItem value="part-time">Part-time</SelectItem>
-                        <SelectItem value="contract">Contract</SelectItem>
+                        <SelectItem value="regular">Regular</SelectItem>
+                        <SelectItem value="probationary">Probationary</SelectItem>
+                        <SelectItem value="contractual">Contractual</SelectItem>
+                        <SelectItem value="part_time">Part-time</SelectItem>
                         <SelectItem value="intern">Intern</SelectItem>
                       </SelectContent>
                     </Select>
-                    <FormMessage />
-                  </FormItem>
+                    {errors.employment_type && <p className="text-sm text-red-500">{errors.employment_type.message}</p>}
+                  </div>
                 )}
               />
-              <FormField
-                control={form.control}
-                name="hire_date"
+              <Controller
+                name="basic_salary"
+                control={control}
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Hire Date *</FormLabel>
-                    <FormControl>
-                      <Input type="date" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+                  <div>
+                    <label className="text-sm font-medium">Basic Salary *</label>
+                    <Input
+                      type="number"
+                      {...field}
+                      onChange={(e) => field.onChange(parseFloat(e.target.value))}
+                      placeholder="0.00"
+                    />
+                    {errors.basic_salary && <p className="text-sm text-red-500">{errors.basic_salary.message}</p>}
+                  </div>
                 )}
               />
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="salary"
+              <Controller
+                name="reporting_manager"
+                control={control}
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Monthly Salary (₱) *</FormLabel>
-                    <FormControl>
-                      <Input type="number" placeholder="0" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+                  <div>
+                    <label className="text-sm font-medium">Reporting Manager</label>
+                    <Input {...field} placeholder="Manager name" />
+                  </div>
                 )}
               />
-              <FormField
-                control={form.control}
-                name="status"
+              <Controller
+                name="role"
+                control={control}
                 render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Status *</FormLabel>
+                  <div>
+                    <label className="text-sm font-medium">System Role</label>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select status" />
-                        </SelectTrigger>
-                      </FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select role" />
+                      </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="active">Active</SelectItem>
-                        <SelectItem value="on_leave">On Leave</SelectItem>
-                        <SelectItem value="suspended">Suspended</SelectItem>
-                        <SelectItem value="terminated">Terminated</SelectItem>
+                        <SelectItem value="Employee">Employee</SelectItem>
+                        <SelectItem value="HR">HR</SelectItem>
+                        <SelectItem value="Manager">Manager</SelectItem>
+                        <SelectItem value="Accountant">Accountant</SelectItem>
+                        <SelectItem value="Admin">Admin</SelectItem>
                       </SelectContent>
                     </Select>
-                    <FormMessage />
-                  </FormItem>
+                  </div>
+                )}
+              />
+              <Controller
+                name="manager_id"
+                control={control}
+                render={({ field }) => (
+                  <div>
+                    <label className="text-sm font-medium">Manager ID</label>
+                    <Input
+                      type="number"
+                      {...field}
+                      onChange={(e) => field.onChange(parseInt(e.target.value))}
+                      placeholder="Manager employee ID"
+                    />
+                  </div>
                 )}
               />
             </div>
-          </TabsContent>
+          </div>
 
-          {/* Contact Tab */}
-          <TabsContent value="contact" className="space-y-6 pt-6">
-            <FormField
-              control={form.control}
-              name="phone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Phone Number *</FormLabel>
-                  <FormControl>
-                    <Input placeholder="+63 9XX XXX XXXX" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="rounded-lg border border-border bg-muted/30 p-4">
-              <h4 className="mb-4 font-medium text-card-foreground">Emergency Contact</h4>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormField
-                  control={form.control}
-                  name="emergency_contact_name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Contact Name</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Full name" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="emergency_contact_phone"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Contact Phone</FormLabel>
-                      <FormControl>
-                        <Input placeholder="+63 9XX XXX XXXX" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+          {/* Bank Details */}
+          <div>
+            <h3 className="text-lg font-semibold mb-4">Bank Details</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Controller
+                name="bank_name"
+                control={control}
+                render={({ field }) => (
+                  <div>
+                    <label className="text-sm font-medium">Bank Name</label>
+                    <Input {...field} placeholder="Bank name" />
+                  </div>
+                )}
+              />
+              <Controller
+                name="account_name"
+                control={control}
+                render={({ field }) => (
+                  <div>
+                    <label className="text-sm font-medium">Account Name</label>
+                    <Input {...field} placeholder="Account holder name" />
+                  </div>
+                )}
+              />
+              <Controller
+                name="account_number"
+                control={control}
+                render={({ field }) => (
+                  <div>
+                    <label className="text-sm font-medium">Account Number</label>
+                    <Input {...field} placeholder="Bank account number" />
+                  </div>
+                )}
+              />
             </div>
-          </TabsContent>
+          </div>
 
-          {/* Documents Tab */}
-          <TabsContent value="documents" className="space-y-6 pt-6">
-            <div className="rounded-lg border-2 border-dashed border-border bg-muted/30 p-8 text-center">
-              <Upload className="mx-auto h-12 w-12 text-muted-foreground" />
-              <h4 className="mt-4 font-medium text-card-foreground">
-                Upload Documents
-              </h4>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Drag and drop files here, or click to browse
-              </p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                Supported: PDF, DOC, DOCX, JPG, PNG (Max 10MB each)
-              </p>
-              <Button type="button" variant="outline" className="mt-4">
-                Choose Files
+          {/* Actions */}
+          <div className="flex justify-end gap-4 pt-4">
+            {onCancel && (
+              <Button type="button" variant="outline" onClick={onCancel}>
+                Cancel
               </Button>
-            </div>
-
-            <div className="text-sm text-muted-foreground">
-              <p>Recommended documents:</p>
-              <ul className="mt-2 list-inside list-disc space-y-1">
-                <li>Resume/CV</li>
-                <li>Valid Government ID</li>
-                <li>Employment Contract</li>
-                <li>Certificates & Credentials</li>
-              </ul>
-            </div>
-          </TabsContent>
-        </Tabs>
-
-        {/* Form Actions */}
-        <div className="flex justify-end gap-3 border-t border-border pt-6">
-          <Button type="button" variant="outline" onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button type="submit" disabled={isLoading}>
-            {isLoading ? "Saving..." : employee ? "Update Employee" : "Add Employee"}
-          </Button>
-        </div>
-      </form>
-    </Form>
+            )}
+            <Button type="submit" disabled={isLoading}>
+              {isLoading ? 'Saving...' : employee ? 'Update Employee' : 'Create Employee'}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
   );
 }
